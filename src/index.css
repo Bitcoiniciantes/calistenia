@@ -461,6 +461,7 @@ body {
 }
 
 .hoje-hero {
+  scroll-margin-top: calc(69px + env(safe-area-inset-top) + 12px);
   background: #161a20;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;

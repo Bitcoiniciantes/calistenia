@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { exerciseById } from '../data/exercises'
 import { programById } from '../data/programs'
@@ -125,6 +125,7 @@ export function Hoje({ repo }: { repo: Repository }) {
   const [week, setWeek] = useState<WeekDay[]>([])
   const [loadError, setLoadError] = useState('')
   const [programId, setProgramId] = useState<string>('iniciante-3d')
+  const workoutCardRef = useRef<HTMLElement>(null)
   const [session, setSession] = useState<Session>(() =>
     pickTodaySession('iniciante-3d'),
   )
@@ -184,6 +185,12 @@ export function Hoje({ repo }: { repo: Repository }) {
   async function selectLevel(nextProgramId: string) {
     setProgramId(nextProgramId)
     setSession(pickTodaySession(nextProgramId, logs))
+    requestAnimationFrame(() => {
+      workoutCardRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    })
     const nextProfile: UserProfile = {
       ...(profile ?? {
         startingPoints: {},
@@ -364,7 +371,11 @@ export function Hoje({ repo }: { repo: Repository }) {
           </div>
         </section>
 
-        <section className="hoje-hero" aria-label="Treino de hoje">
+        <section
+          ref={workoutCardRef}
+          className="hoje-hero"
+          aria-label="Treino de hoje"
+        >
           <span className="hoje-hero-kicker">
             Treino de hoje · {levelLabel}
           </span>

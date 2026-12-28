@@ -142,6 +142,19 @@ function TreinoDoPortao({ repo }: { repo: Repository }) {
   return <RunScreen session={gateSession} repo={repo} />
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+    document
+      .querySelectorAll<HTMLElement>('main, .app-shell')
+      .forEach((el) => {
+        el.scrollTop = 0
+      })
+  }, [pathname])
+  return null
+}
+
 function Shell({ repo }: { repo: Repository }) {
   const { pathname } = useLocation()
   const semNav =
@@ -190,6 +203,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <HashRouter>
+        <ScrollToTop />
         <Shell repo={repo} />
       </HashRouter>
     </ErrorBoundary>
