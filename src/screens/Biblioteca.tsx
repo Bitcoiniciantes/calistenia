@@ -37,7 +37,7 @@ function CardImage({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false)
   if (failed) {
     return (
-      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl bg-black/20 text-xs opacity-70">
+      <div className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-xl bg-[#161a20] text-xs opacity-70">
         <img
           src={pub('/media/placeholder.svg')}
           alt=""
@@ -49,7 +49,7 @@ function CardImage({ src, alt }: { src: string; alt: string }) {
     )
   }
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl">
+    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#161a20]">
       {!loaded && (
         <div aria-hidden="true" className="skeleton absolute inset-0" />
       )}
@@ -59,7 +59,7 @@ function CardImage({ src, alt }: { src: string; alt: string }) {
         loading="lazy"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-contain"
         style={{ opacity: loaded ? 1 : 0 }}
       />
     </div>
@@ -279,7 +279,7 @@ export function Biblioteca() {
           <li key={e.id} className="card overflow-hidden p-2">
             <Link to={`/exercicio/${e.id}`} className="block">
               <CardImage
-                src={pub(e.media.frames?.[0] ?? '/media/placeholder.svg')}
+                src={pub(e.media.thumb ?? e.media.frames?.[0] ?? '/media/placeholder.svg')}
                 alt={e.namePt}
               />
               <p className="mt-1.5 text-[15px] font-semibold">{e.namePt}</p>

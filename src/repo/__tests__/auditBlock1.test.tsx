@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { exercises } from '../../data/exercises'
+import { exerciseById, exercises } from '../../data/exercises'
 import { programById } from '../../data/programs'
 import { completeSet, startSessionWithEntries } from '../activeSession'
 import { challengeUnlocked, getNextProgramSession } from '../training'
@@ -134,5 +134,82 @@ describe('Bloco 1 auditoria', () => {
     expect(saved?.seriesSec).toBe(45)
     expect(saved?.restSecOverride).toBe(75)
     expect(saved?.alongamentoSec).toBe(20)
+  })
+
+  it('negative-pullup é nível 2 e tuck-front-lever usa frontlever-3 como capa', () => {
+    expect(exerciseById['negative-pullup']?.level).toBe(2)
+    expect(exerciseById['tuck-front-lever']?.media.frames?.[0]).toBe(
+      '/media/frontlever-3.webp',
+    )
+  })
+
+  it('avancado-6d inclui todos os exercícios nível 4, remove nível 1/2 e difere do intermediario-4d', () => {
+    const avancado = programById['avancado-6d']!
+    const intermediario = programById['intermediario-4d']!
+    const usedIds = new Set(
+      avancado.sessions.flatMap((s) => s.items.map((i) => i.exerciseId)),
+    )
+    const level4Ids = [
+      'archer-pushup',
+      'pseudo-planche',
+      'wide-pullup',
+      'muscleup-prog',
+      'pistol',
+      'l-sit',
+    ]
+    for (const id of level4Ids) {
+      expect(usedIds.has(id)).toBe(true)
+    }
+    const level1Or2InAvancado = [...usedIds].filter((id) => {
+      const lvl = exerciseById[id]?.level
+      return lvl === 1 || lvl === 2
+    })
+    expect(level1Or2InAvancado).toEqual([])
+    expect(usedIds.has('negative-pullup')).toBe(false)
+
+    const sig = (items: Session['items']) =>
+      items.map((i) => `${i.exerciseId}:${i.sets}x${i.reps ?? `${i.holdSec}s`}`).join('|')
+    const interSigs = new Set(intermediario.sessions.map((s) => sig(s.items)))
+    for (const s of avancado.sessions) {
+      expect(interSigs.has(sig(s.items))).toBe(false)
+    }
+  })
+
+  it('prévia do descanso no RunScreen mostra o próximo exercício e série', async () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    })
+    const session: Session = {
+      id: 'rest-preview-check',
+      title: 'Prévia descanso',
+      items: [
+        { exerciseId: 'pushup', sets: 1, reps: 8, restSec: 60 },
+        { exerciseId: 'plank', sets: 2, holdSec: 20, restSec: 45 },
+      ],
+    }
+    const repo: Repository = {
+      getProfile: () => Promise.resolve(undefined),
+      saveProfile: () => Promise.resolve(),
+      listLogs: () => Promise.resolve([]),
+      addLog: () => Promise.resolve(),
+      getActiveSession: () => Promise.resolve(undefined),
+      saveActiveSession: () => Promise.resolve(),
+      clearActiveSession: () => Promise.resolve(),
+    }
+    await act(async () => {
+      render(
+        <MemoryRouter>
+          <RunScreen session={session} repo={repo} />
+        </MemoryRouter>,
+      )
+    })
+    act(() => {
+      vi.runOnlyPendingTimers()
+    })
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: /concluir/i }))
+    })
+    expect(screen.getByTestId('rest-panel')).toBeTruthy()
+    expect(screen.getByText(/Próximo: Prancha · Série 1\/2/)).toBeTruthy()
   })
 })

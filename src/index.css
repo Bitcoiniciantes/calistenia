@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /* Etapa 1 — fundação visual: tokens dark-first (tema padrão do app). */
-:root {
-  color-scheme: light dark;
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
   --app-bg: #0e1013;
   --bg: var(--app-bg);
   --app-fg: #f2f4f7;
@@ -23,6 +24,7 @@
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --app-bg: #f4f6f8;
   --bg: var(--app-bg);
   --app-fg: #14181f;
@@ -292,7 +294,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px 16px 24px;
+  padding: 16px 16px calc(73px + 58px + env(safe-area-inset-bottom) + 16px);
   box-sizing: border-box;
 }
 
@@ -363,6 +365,7 @@ body {
 
 .hoje-levels {
   display: flex;
+  flex-wrap: nowrap;
   gap: 10px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -375,8 +378,8 @@ body {
 }
 .hoje-level-card {
   position: relative;
-  flex: 0 0 144px;
-  min-width: 144px;
+  flex: 0 0 148px;
+  width: 148px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -452,6 +455,8 @@ body {
   }
   .hoje-level-card {
     flex: initial;
+    width: auto;
+    min-width: 0;
   }
 }
 
@@ -594,13 +599,13 @@ body {
 }
 
 .hoje-cta-wrap {
-  position: sticky;
-  bottom: calc(66px + env(safe-area-inset-bottom));
-  z-index: 8;
-  max-width: 480px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 10px 16px 10px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(58px + env(safe-area-inset-bottom));
+  z-index: 9;
+  margin: 0;
+  padding: 10px 16px 12px;
   box-sizing: border-box;
   background: var(--bg);
   border-top: 1px solid var(--border);
@@ -611,6 +616,8 @@ body {
   justify-content: center;
   gap: 8px;
   width: 100%;
+  max-width: 448px;
+  margin: 0 auto;
   min-height: 50px;
   padding: 0 18px;
   border-radius: 14px;

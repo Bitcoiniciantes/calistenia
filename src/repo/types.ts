@@ -7,6 +7,8 @@ export type Level = 1 | 2 | 3 | 4 // novato, iniciante, intermediário, avançad
 export interface ExerciseMediaRef {
   source: 'free-exercise-db' | 'embed' | 'local' | 'own'
   ref: string
+  /** Capa estática opcional para cards (sem alterar a ordem cronológica de `frames`). */
+  thumb?: string
   /** Frames locais em /public/media. Ausente = mídia bloqueada/pendente -> placeholder. */
   frames?: string[]
   /**

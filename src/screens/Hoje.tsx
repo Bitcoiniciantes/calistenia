@@ -28,21 +28,21 @@ const LEVELS = [
     label: 'Iniciante',
     subtitle: 'Já me mexo um pouco',
     programId: 'iniciante-3d',
-    image: '/media/incline-pushup-1.webp',
+    image: '/media/pushup-1.webp',
   },
   {
     id: 'intermediario',
     label: 'Intermediário',
     subtitle: 'Treino com frequência',
     programId: 'intermediario-4d',
-    image: '/media/plank.webp',
+    image: '/media/pike-pushup-1.webp',
   },
   {
     id: 'avancado',
     label: 'Avançado',
     subtitle: 'Quero desafio',
     programId: 'avancado-6d',
-    image: '/media/handstand-wall.webp',
+    image: '/media/archer-pushup-1.webp',
   },
 ] as const
 
@@ -393,7 +393,7 @@ export function Hoje({ repo }: { repo: Repository }) {
             {session.items.map((item, idx) => {
               const ex = exerciseById[item.exerciseId]
               if (!ex) return null
-              const thumb = ex.media.frames?.[0] ?? '/media/placeholder.svg'
+              const thumb = ex.media.thumb ?? ex.media.frames?.[0] ?? '/media/placeholder.svg'
               const prescription =
                 item.holdSec !== undefined
                   ? `${item.sets} séries · ${item.holdSec} s`

@@ -26,7 +26,7 @@ const PUSH = s('inter-push', 'Push', [
 ])
 
 const PULL = s('inter-pull', 'Pull', [
-  { exerciseId: 'inverted-row-elevated', sets: 4, reps: 8, restSec: 90 },
+  { exerciseId: 'inverted-row', sets: 3, reps: 8, restSec: 90 },
   { exerciseId: 'negative-pullup', sets: 3, reps: 5, restSec: 90 },
   { exerciseId: 'pullup', sets: 3, reps: 5, restSec: 90 },
   { exerciseId: 'dead-hang', sets: 2, holdSec: 20, restSec: 60 },
@@ -46,17 +46,41 @@ const CORE_SKILLS = s('inter-core', 'Core + skills', [
   { exerciseId: 'handstand-wall', sets: 3, holdSec: 15, restSec: 90 },
 ])
 
-const PPL_PUSH = s('ppl-push', 'Push', PUSH.items)
-const PPL_PULL = s('ppl-pull', 'Pull', PULL.items)
-const PPL_LEGS = s('ppl-legs', 'Pernas', LEGS.items)
+const PPL_PUSH = s('ppl-push', 'Push', [
+  { exerciseId: 'archer-pushup', sets: 4, reps: 6, restSec: 90 },
+  { exerciseId: 'dips-parallettes', sets: 4, reps: 8, restSec: 90 },
+  { exerciseId: 'pike-pushup', sets: 4, reps: 8, restSec: 90 },
+  { exerciseId: 'diamond-pushup', sets: 3, reps: 10, restSec: 75 },
+])
+const PPL_PULL = s('ppl-pull', 'Pull', [
+  { exerciseId: 'wide-pullup', sets: 4, reps: 6, restSec: 90 },
+  { exerciseId: 'pullup', sets: 4, reps: 8, restSec: 90 },
+  { exerciseId: 'chinup', sets: 3, reps: 8, restSec: 90 },
+  { exerciseId: 'tuck-front-lever', sets: 3, holdSec: 15, restSec: 90 },
+])
+const PPL_LEGS = s('ppl-legs', 'Pernas', [
+  { exerciseId: 'pistol', sets: 4, reps: 5, restSec: 90 },
+  { exerciseId: 'bulgarian-split', sets: 4, reps: 10, restSec: 90 },
+  { exerciseId: 'assisted-pistol', sets: 3, reps: 8, restSec: 90 },
+  { exerciseId: 'leg-raises', sets: 3, reps: 12, restSec: 60 },
+])
 const PPL_PUSH2 = s('ppl-push2', 'Push 2', [
-  ...PUSH.items.map((i) => ({ ...i, sets: Math.max(2, i.sets - 1) })),
+  { exerciseId: 'pseudo-planche', sets: 4, reps: 6, restSec: 90 },
+  { exerciseId: 'archer-pushup', sets: 3, reps: 6, restSec: 90 },
+  { exerciseId: 'dips-parallettes', sets: 4, reps: 10, restSec: 90 },
+  { exerciseId: 'diamond-pushup', sets: 3, reps: 12, restSec: 75 },
 ])
 const PPL_PULL2 = s('ppl-pull2', 'Pull 2', [
-  ...PULL.items.map((i) => ({ ...i, sets: Math.max(2, i.sets - 1) })),
+  { exerciseId: 'muscleup-prog', sets: 4, reps: 4, restSec: 120 },
+  { exerciseId: 'wide-pullup', sets: 4, reps: 6, restSec: 90 },
+  { exerciseId: 'inverted-row-elevated', sets: 4, reps: 10, restSec: 90 },
+  { exerciseId: 'tuck-front-lever', sets: 3, holdSec: 20, restSec: 90 },
 ])
 const PPL_LEGS2 = s('ppl-legs2', 'Pernas 2', [
-  ...LEGS.items.map((i) => ({ ...i, sets: Math.max(2, i.sets - 1) })),
+  { exerciseId: 'pistol', sets: 3, reps: 6, restSec: 90 },
+  { exerciseId: 'bulgarian-split', sets: 4, reps: 10, restSec: 90 },
+  { exerciseId: 'l-sit', sets: 4, holdSec: 15, restSec: 90 },
+  { exerciseId: 'hollow-rocks', sets: 3, reps: 15, restSec: 60 },
 ])
 
 /** Desafio de 28 dias: sessões curtas alternando foco; desbloqueio em sequência. */
