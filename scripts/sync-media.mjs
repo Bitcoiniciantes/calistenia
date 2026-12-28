@@ -30,6 +30,7 @@ function detectKind(buf, name) {
   if (head.startsWith('GIF87a') || head.startsWith('GIF89a')) return 'gif'
   if (buf[0] === 0x89 && head.includes('PNG')) return 'png'
   if (buf[0] === 0xff && buf[1] === 0xd8) return 'jpg'
+  if (head.startsWith('RIFF') && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp'
   if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'webm'
   if (head.includes('ftyp')) return 'mp4'
   const text = buf.subarray(0, 200).toString('utf8').trimStart()
@@ -39,7 +40,7 @@ function detectKind(buf, name) {
   return 'unknown'
 }
 
-const IMAGE_KINDS = new Set(['png', 'jpg', 'svg'])
+const IMAGE_KINDS = new Set(['png', 'jpg', 'webp', 'svg'])
 const VIDEO_KINDS = new Set(['gif', 'webm', 'mp4'])
 
 const raw = await readFile(allowlistPath, 'utf-8')

@@ -138,6 +138,46 @@ describe('ExerciseMedia: crossfade com 2 frames coerentes', () => {
   })
 })
 
+describe('ExerciseMedia: crossfade ping-pong com 3 frames coerentes', () => {
+  it('faz looping 1→2→3→2→1 em 2 s (500 ms/etapa) e permite pular etapa', () => {
+    stubMatchMedia(false)
+    vi.useFakeTimers()
+    render(
+      <ExerciseMedia
+        frames={['/media/pushup-1.webp', '/media/pushup-2.webp', '/media/pushup-3.webp']}
+        alt={ALT}
+        exerciseName="Flexão padrão"
+      />,
+    )
+    const active = () =>
+      screen.getByTestId('exercise-frame-active').getAttribute('src')
+    expect(active()).toContain('pushup-1.webp')
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(active()).toContain('pushup-2.webp')
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(active()).toContain('pushup-3.webp')
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(active()).toContain('pushup-2.webp')
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(active()).toContain('pushup-1.webp')
+
+    // Clicar em "3" pausa e pula direto para o ponto mais baixo.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver etapa 3 de 3' }))
+    expect(active()).toContain('pushup-3.webp')
+    expect(
+      screen.getByRole('button', { name: 'Reproduzir animação' }),
+    ).toBeDefined()
+  })
+})
+
 describe('ExerciseMedia: fallback de erro (Parte B)', () => {
   it('imagem com erro cai no placeholder com nome e instruções', () => {
     const cues = ['Dica um', 'Dica dois']

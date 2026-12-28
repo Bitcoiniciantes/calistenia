@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { pub } from '../media'
 
 interface ExerciseMediaProps {
-  /** 0, 1 ou 2 frames locais. 2 frames = par início/fim do movimento. */
+  /** 0, 1, 2 ou 3 frames locais. 3 frames = início/meio/pico em ping-pong. */
   frames?: string[]
   /**
-   * Os 2 frames mostram etapas coerentes do mesmo movimento?
-   * Omitido = coerente. `false` exibe início e fim lado a lado, sem animação.
+   * Os frames mostram etapas coerentes do mesmo movimento?
+   * Omitido = coerente. `false` exibe lado a lado, sem animação.
    */
   coherent?: boolean
   alt: string
@@ -15,7 +15,7 @@ interface ExerciseMediaProps {
   cues?: string[]
   /** Vídeo próprio (GIF/WebM/MP4 local). Prioritário sobre `frames`. */
   video?: { src: string; poster?: string }
-  /** Pausa em cada posição (ponto de partida ~1,2 s). */
+  /** Pausa em cada posição (padrão: 500 ms com 3 frames = loop 2 s; 1200 ms com 2). */
   rhythmMs?: number
 }
 
@@ -23,12 +23,14 @@ interface ExerciseMediaProps {
  * Demonstração visual do exercício (regra de decisão):
  * - vídeo próprio -> player (muted, loop, playsInline) com poster inicial;
  *   com prefers-reduced-motion, só o quadro estático + botão Play.
+ * - 3 frames coerentes -> crossfade ping-pong (1→2→3→2→1, loop ~2 s) com
+ *   play/pause e indicadores 1/2/3 clicáveis.
  * - 2 frames coerentes -> crossfade com play/pause.
- * - 2 frames incoerentes -> início e fim lado a lado, estáticos.
+ * - frames incoerentes -> lado a lado, estáticos.
  * - 1 frame (hold) -> imagem estática.
  * - Sem frames, ou qualquer imagem com erro -> placeholder identificado
  *   (nome + instruções). Nunca área preta com ícone quebrado.
- * O botão Pausar/Reproduzir existe SOMENTE com animação de 2 frames.
+ * O botão Pausar/Reproduzir existe SOMENTE com animação de múltiplos frames.
  * Respeita `prefers-reduced-motion` (começa pausado) e exige `alt`.
  * SVGs sempre via <img>, nunca inline.
  */
@@ -39,9 +41,9 @@ export function ExerciseMedia({
   exerciseName,
   cues = [],
   video,
-  rhythmMs = 1200,
+  rhythmMs,
 }: ExerciseMediaProps) {
-  const [index, setIndex] = useState(0)
+  const [step, setStep] = useState(0)
   // Respeita prefers-reduced-motion desde a primeira renderização (sem efeito).
   const [reducedMotion] = useState(
     () =>
@@ -56,21 +58,29 @@ export function ExerciseMedia({
   // trocar de exercício/frames limpa o erro automaticamente.
   const [failedSrc, setFailedSrc] = useState('')
   const [failedVideoSrc, setFailedVideoSrc] = useState('')
-  const hasPair = frames !== undefined && frames.length === 2
-  const single = frames !== undefined && frames.length === 1
+  const frameCount = frames?.length ?? 0
+  const hasSequence = frameCount >= 2
+  const single = frameCount === 1
+  const isTriple = frameCount === 3
+  // Ping-pong 1→2→3→2→1 (4 passos × 500 ms = 2,0 s por repetição completa).
+  const sequence = isTriple
+    ? [0, 1, 2, 1]
+    : Array.from({ length: frameCount }, (_, i) => i)
+  const activeIndex = hasSequence ? (sequence[step % sequence.length] ?? 0) : 0
+  const effectiveRhythmMs = rhythmMs ?? (isTriple ? 500 : 1200)
   const failed = failedSrc !== '' && (frames?.includes(failedSrc) ?? false)
   const failedVideo =
     video !== undefined && failedVideoSrc !== '' && failedVideoSrc === video.src
-  const animate = hasPair && coherent && !failed
+  const animate = hasSequence && coherent && !failed
 
   useEffect(() => {
     if (!animate || !playing) return
     const timer = window.setInterval(
-      () => setIndex((i) => (i + 1) % 2),
-      rhythmMs,
+      () => setStep((s) => (s + 1) % sequence.length),
+      effectiveRhythmMs,
     )
     return () => window.clearInterval(timer)
-  }, [animate, playing, rhythmMs])
+  }, [animate, playing, effectiveRhythmMs, sequence.length])
 
   function toggleVideo() {
     const el = videoRef.current
@@ -123,7 +133,7 @@ export function ExerciseMedia({
     )
   }
 
-  if (failed || failedVideo || (!hasPair && !single)) {
+  if (failed || failedVideo || (!hasSequence && !single)) {
     return (
       <div
         className="exercise-placeholder"
@@ -160,7 +170,11 @@ export function ExerciseMedia({
 
   if (!animate) {
     return (
-      <div className="exercise-side-by-side" data-testid="exercise-side-by-side">
+      <div
+        className="exercise-side-by-side"
+        data-count={frameCount}
+        data-testid="exercise-side-by-side"
+      >
         {(frames as string[]).map((src, i) => (
           <img
             key={src}
@@ -181,11 +195,35 @@ export function ExerciseMedia({
           src={pub(src)}
           alt={i === 0 ? alt : ''}
           aria-hidden={i === 0 ? undefined : true}
-          data-active={i === index}
-          data-testid={i === index ? 'exercise-frame-active' : 'exercise-frame'}
+          data-active={i === activeIndex}
+          data-testid={i === activeIndex ? 'exercise-frame-active' : 'exercise-frame'}
           onError={() => setFailedSrc(src)}
         />
       ))}
+      {isTriple && (
+        <div
+          className="exercise-steps"
+          role="group"
+          aria-label="Etapas do movimento"
+        >
+          {(frames as string[]).map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => {
+                setPlaying(false)
+                setStep(i)
+              }}
+              aria-label={`Ver etapa ${i + 1} de 3`}
+              aria-pressed={activeIndex === i}
+              className="exercise-step-dot"
+              data-active={activeIndex === i}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setPlaying((p) => !p)}
