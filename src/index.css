@@ -145,9 +145,30 @@ body {
   border-bottom: 1px solid var(--border);
 }
 .app-header-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  background: linear-gradient(90deg, var(--text) 65%, var(--green) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 0 10px rgba(29, 185, 84, 0.55);
+  flex-shrink: 0;
+}
+.app-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .icon-btn {
   display: flex;
