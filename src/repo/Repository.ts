@@ -13,6 +13,7 @@ export interface Repository {
   saveProfile(profile: UserProfile): Promise<void>
   listLogs(): Promise<WorkoutLog[]>
   addLog(log: WorkoutLog): Promise<void>
+  deleteLog?(id: string): Promise<void>
   getActiveSession(): Promise<ActiveSession | undefined>
   saveActiveSession(session: ActiveSession): Promise<void>
   clearActiveSession(): Promise<void>

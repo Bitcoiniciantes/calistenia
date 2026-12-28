@@ -783,3 +783,181 @@ body {
   object-fit: contain;
   background: #000;
 }
+
+/* Tela Progresso */
+.prog-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.prog-kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.prog-kpi--active .prog-kpi-icon {
+  background: rgba(29, 185, 84, 0.16);
+  color: var(--green);
+}
+.prog-kpi-value {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text);
+}
+.prog-kpi--active .prog-kpi-value {
+  color: var(--green);
+}
+
+.prog-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.prog-toggle-btn {
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.prog-toggle-btn[aria-pressed="true"] {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.prog-bars {
+  display: grid;
+  align-items: end;
+  gap: 6px;
+  height: 112px;
+  margin-top: 14px;
+}
+.prog-bars--7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.prog-bars--30 {
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 2px;
+}
+.prog-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+.prog-bar-val {
+  height: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 12px;
+  color: var(--green);
+}
+.prog-bar-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 76px;
+}
+.prog-bar-fill {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--green);
+  transition: height 180ms ease;
+}
+.prog-bar-fill--zero {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.prog-bars--30 .prog-bar-fill {
+  border-radius: 3px 3px 1px 1px;
+}
+.prog-bar-lbl {
+  height: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--text-2);
+}
+.prog-bar-lbl--today {
+  color: var(--green);
+  font-weight: 800;
+}
+
+.prog-heatmap {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.prog-heat-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.prog-heat-cell--active {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+.prog-heat-cell--today {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.prog-pr-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(29, 185, 84, 0.14);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.prog-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.prog-del-btn:hover,
+.prog-del-btn:focus-visible {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}

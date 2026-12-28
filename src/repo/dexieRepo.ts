@@ -48,6 +48,10 @@ export class DexieRepository implements Repository {
     await this.db.logs.put(log)
   }
 
+  async deleteLog(id: string): Promise<void> {
+    await this.db.logs.delete(id)
+  }
+
   async getActiveSession(): Promise<ActiveSession | undefined> {
     const row = await this.db.kv.get(ACTIVE_SESSION_KEY)
     return row?.value as ActiveSession | undefined
