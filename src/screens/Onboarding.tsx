@@ -35,7 +35,9 @@ export function Onboarding({ repo }: { repo: Repository }) {
   }
 
   async function finish() {
+    const existing = await repo.getProfile()
     await repo.saveProfile({
+      ...(existing ?? {}),
       startingPoints: points,
       equipment,
       daysPerWeek: days,
@@ -123,8 +125,8 @@ export function Onboarding({ repo }: { repo: Repository }) {
           </label>
           {!equipment.includes('bar') && (
             <p className="rounded border p-2 text-sm">
-              Sem barra, os exercícios de puxar ficam limitados — o app mostra o
-              desequilíbrio no volume semanal.
+              Sem barra, os exercícios de puxar ficam limitados — considere
+              adaptar com remada usando apoio firme.
             </p>
           )}
         </section>

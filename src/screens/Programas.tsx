@@ -200,7 +200,7 @@ export function DetalhePrograma({ repo }: { repo: Repository }) {
       <h1 className="screen-title">{program.namePt}</h1>
       {isChallenge && (
         <p className="text-sm font-medium" data-testid="challenge-progress">
-          {doneCount} de 28 exercícios
+          {doneCount} de 28 dias
         </p>
       )}
       <button
@@ -217,9 +217,23 @@ export function DetalhePrograma({ repo }: { repo: Repository }) {
           const done = doneIds.has(s.id)
           return (
             <li key={s.id} className="card p-3">
-              <p className="font-medium">
-                {s.title} {done ? '✓' : ''} {locked ? '🔒' : ''}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-medium">
+                  {s.title} {done ? '✓' : ''} {locked ? '🔒' : ''}
+                </p>
+                {!locked && (
+                  <Link
+                    to={`/execucao/${s.id}`}
+                    className="touch-target flex items-center rounded-xl px-3 text-xs font-bold"
+                    style={{
+                      background: 'var(--green)',
+                      color: 'var(--on-green)',
+                    }}
+                  >
+                    {done ? 'Refazer' : 'Iniciar'}
+                  </Link>
+                )}
+              </div>
               <ul className="text-sm opacity-80">
                 {s.items.map((item) => (
                   <li key={item.exerciseId}>

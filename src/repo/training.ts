@@ -62,6 +62,30 @@ export function analyzeBalance(
   return { pushSets, pullSets, balanced, note }
 }
 
+/** Índice estável do dia no ano (UTC, imune a horário de verão). */
+export function dayOfYearUtc(now: Date = new Date()): number {
+  const start = Date.UTC(now.getUTCFullYear(), 0, 1)
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.max(0, Math.floor((today - start) / 86_400_000))
+}
+
+/**
+ * Próxima sessão do programa:
+ * - Desafio 28 dias: primeiro dia ainda desbloqueado em sequência.
+ * - Demais programas: rotação determinística pelo dia do ano.
+ */
+export function getNextProgramSession(
+  program: Program,
+  logs: { sessionId: string }[],
+  now: Date = new Date(),
+) {
+  if (program.id.startsWith('desafio')) {
+    const unlocked = challengeUnlocked(program.id, logs, program.sessions.length)
+    return program.sessions[Math.max(0, unlocked - 1)] ?? program.sessions[0]!
+  }
+  return program.sessions[dayOfYearUtc(now) % program.sessions.length]!
+}
+
 /** Dias do desafio desbloqueados em sequência (concluídos + próximo). */
 export function challengeUnlocked(
   programId: string,

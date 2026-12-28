@@ -12,10 +12,7 @@ import {
   substitute,
 } from '../repo/activeSession'
 import type { Repository } from '../repo/Repository'
-import type {
-  ActiveSession,
-  Session,
-} from '../repo/types'
+import type { ActiveSession, Session } from '../repo/types'
 import { exerciseById } from '../data/exercises'
 
 interface RunScreenProps {
@@ -87,17 +84,11 @@ function TimerRing({
   )
 }
 
- /** Janela de execução da série de repetições (s): ao zerar, avança sozinho. */
+/** Janela padrão da série de repetições (s): ao zerar, avança sozinho. */
 const DEFAULT_SERIES_SEC = 30
-/** Descanso padrão (s) quando o perfil não define outro valor. */
-const DEFAULT_REST_SEC = 30
+/** Hold padrão (s) quando o exercício substituído vira hold sem holdSec no item. */
+const DEFAULT_HOLD_SEC = 30
 
-/**
- * Bipe curto de fim de série/descanso (WebAudio, sem arquivos). Opcional.
- * Usa um contexto compartilhado: o navegador cria o AudioContext suspenso
- * (política de autoplay), então é preciso `resume()` — que só funciona
- * após gesto do usuário (`unlockAudio` nos toques).
- */
 let sharedCtx: AudioContext | undefined
 
 function audioCtx(): AudioContext | undefined {
@@ -138,12 +129,20 @@ async function beep(): Promise<void> {
   }
 }
 
+function countDoneSets(active: ActiveSession): number {
+  return active.entries.reduce(
+    (acc, e) => acc + e.sets.filter((s) => s.done).length,
+    0,
+  )
+}
+
 export function RunScreen({ session, repo }: RunScreenProps) {
   const [active, setActive] = useState<ActiveSession | null>(null)
   const [resumeOffer, setResumeOffer] = useState<ActiveSession | null>(null)
+  const [loadError, setLoadError] = useState('')
   const [now, setNow] = useState(() => Date.now())
-  const [holdLeft, setHoldLeft] = useState<number | null>(null)
-  const [seriesLeft, setSeriesLeft] = useState<number | null>(null)
+  const [holdDeadline, setHoldDeadline] = useState<number | null>(null)
+  const [seriesDeadline, setSeriesDeadline] = useState<number | null>(null)
   const [seriesSec, setSeriesSec] = useState(DEFAULT_SERIES_SEC)
   const [restOverride, setRestOverride] = useState<number | undefined>()
   const [done, setDone] = useState(false)
@@ -151,6 +150,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
   const [profileReady, setProfileReady] = useState(false)
   const wasResting = useRef(false)
   const autoStarted = useRef(false)
+  const completedTokenRef = useRef<string | null>(null)
 
   // Wake Lock: tela não apaga durante o treino (quando suportado).
   useEffect(() => {
@@ -167,28 +167,41 @@ export function RunScreen({ session, repo }: RunScreenProps) {
     return () => lock?.release?.()
   }, [])
 
-  // Carrega sessão salva: oferece retomar. Também lê preferência de som.
+  // Carrega sessão salva e perfil com tratamento de erro.
   useEffect(() => {
     let cancelled = false
-    void repo.getActiveSession().then((stored) => {
-      if (cancelled) return
-      if (
-        stored &&
-        stored.sessionId === session.id &&
-        !isFinished(stored, session)
-      ) {
-        setResumeOffer(stored)
-      } else {
-        setActive(startSessionWithEntries(session))
-      }
-    })
-    void repo.getProfile().then((p) => {
-      if (cancelled) return
-      if (p?.soundOn === false) setSoundOn(false)
-      if (p?.seriesSec) setSeriesSec(p.seriesSec)
-      setRestOverride(p?.restSecOverride)
-      setProfileReady(true)
-    })
+    void repo
+      .getActiveSession()
+      .then((stored) => {
+        if (cancelled) return
+        if (
+          stored &&
+          stored.sessionId === session.id &&
+          !isFinished(stored, session)
+        ) {
+          setResumeOffer(stored)
+        } else {
+          setActive(startSessionWithEntries(session))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError('Não foi possível abrir o treino salvo.')
+          setActive(startSessionWithEntries(session))
+        }
+      })
+    void repo
+      .getProfile()
+      .then((p) => {
+        if (cancelled) return
+        if (p?.soundOn === false) setSoundOn(false)
+        if (p?.seriesSec) setSeriesSec(p.seriesSec)
+        setRestOverride(p?.restSecOverride)
+        setProfileReady(true)
+      })
+      .catch(() => {
+        if (!cancelled) setProfileReady(true)
+      })
     return () => {
       cancelled = true
     }
@@ -196,12 +209,14 @@ export function RunScreen({ session, repo }: RunScreenProps) {
 
   // Persiste a cada mudança (sobrevive a fechar/recarregar).
   useEffect(() => {
-    if (active && !done) void repo.saveActiveSession(active)
+    if (active && !done) {
+      void repo.saveActiveSession(active).catch(() => undefined)
+    }
   }, [active, done, repo])
 
-  // Tique para descanso/timer (500 ms).
+  // Tique global de 250 ms para manter countdowns baseados em deadline precisos.
   useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 500)
+    const t = window.setInterval(() => setNow(Date.now()), 250)
     return () => window.clearInterval(t)
   }, [])
 
@@ -212,10 +227,98 @@ export function RunScreen({ session, repo }: RunScreenProps) {
   const restMs = active ? restRemainingMs(active, now) : 0
   const resting = restMs > 0 && !finished
 
-  // Fim do descanso: bipe (se ativado) + vibração, e início automático
-  // da próxima série (a imagem já avançou na conclusão da série anterior).
+  const holdTargetSec = item?.holdSec ?? DEFAULT_HOLD_SEC
+  const holdLeft =
+    holdDeadline === null
+      ? null
+      : Math.max(0, Math.ceil((holdDeadline - now) / 1000))
+  const seriesLeft =
+    seriesDeadline === null
+      ? null
+      : Math.max(0, Math.ceil((seriesDeadline - now) / 1000))
+
+  const startCurrentTimer = useCallback(
+    (exType: string | undefined, holdSec: number) => {
+      const ts = Date.now()
+      setNow(ts)
+      if (exType === 'hold') {
+        setSeriesDeadline(null)
+        setHoldDeadline(ts + holdSec * 1000)
+      } else {
+        setHoldDeadline(null)
+        setSeriesDeadline(ts + seriesSec * 1000)
+      }
+    },
+    [seriesSec],
+  )
+
+  const handleComplete = useCallback(() => {
+    if (!active || finished) return
+    const token = `${active.sessionId}:${active.currentItemIndex}:${active.currentSet}`
+    if (completedTokenRef.current === token) return
+    completedTokenRef.current = token
+
+    setSeriesDeadline(null)
+    setHoldDeadline(null)
+    unlockAudio()
+    if (soundOn) void beep()
+
+    // Último exercício: sem descanso. Demais: usa override do perfil ou item.restSec do programa.
+    const lastItem = active.currentItemIndex === session.items.length - 1
+    const next = completeSet(
+      active,
+      session,
+      new Date().toISOString(),
+      lastItem ? 0 : restOverride,
+    )
+    setActive(next)
+
+    if (isFinished(next, session)) {
+      const doneSets = countDoneSets(next)
+      const durationSec = Math.max(
+        0,
+        Math.round((Date.now() - Date.parse(next.startedAt)) / 1000),
+      )
+      const persist =
+        doneSets > 0
+          ? repo
+              .addLog({
+                id: `${next.sessionId}-${next.startedAt}`,
+                date: next.startedAt,
+                sessionId: next.sessionId,
+                entries: next.entries,
+                durationSec,
+              })
+              .then(() => repo.clearActiveSession())
+          : repo.clearActiveSession()
+      void persist.catch(() => undefined)
+      setDone(true)
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(200)
+        } catch {
+          /* sem vibração */
+        }
+      }
+    } else if (lastItem) {
+      const nextEx = exerciseById[currentExerciseId(next, session) ?? '']
+      const nextHold = session.items[next.currentItemIndex]?.holdSec ?? DEFAULT_HOLD_SEC
+      window.setTimeout(() => startCurrentTimer(nextEx?.type, nextHold), 0)
+    }
+  }, [active, finished, repo, session, restOverride, soundOn, startCurrentTimer])
+
+  // Libera trava de conclusão quando avança de série/exercício.
   useEffect(() => {
-    if (wasResting.current && !resting && !finished) {
+    if (!active) return
+    const currentToken = `${active.sessionId}:${active.currentItemIndex}:${active.currentSet}`
+    if (completedTokenRef.current !== currentToken) {
+      completedTokenRef.current = null
+    }
+  }, [active])
+
+  // Fim do descanso: bipe (se ativado) + vibração + auto-início da próxima série.
+  useEffect(() => {
+    if (wasResting.current && !resting && !finished && active && !done) {
       if (soundOn) void beep()
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         try {
@@ -224,33 +327,23 @@ export function RunScreen({ session, repo }: RunScreenProps) {
           /* sem vibração */
         }
       }
-      // Início automático fora do corpo do efeito (setState síncrono
-      // em efeito causa render em cascata; aqui vai num callback).
-      const auto =
-        exercise?.type === 'hold'
-          ? () => setHoldLeft((v) => v ?? item?.holdSec ?? 30)
-          : () => setSeriesLeft((v) => v ?? seriesSec)
-      const t = window.setTimeout(auto, 0)
+      const t = window.setTimeout(() => {
+        startCurrentTimer(exercise?.type, holdTargetSec)
+      }, 0)
       wasResting.current = resting
       return () => window.clearTimeout(t)
     }
     wasResting.current = resting
-  }, [resting, finished, soundOn, exercise, item, seriesSec])
+  }, [resting, finished, active, done, soundOn, exercise?.type, holdTargetSec, startCurrentTimer])
 
-  // Entrada no treino: a 1ª série começa sozinha (sem toque extra).
-  // Só uma vez por montagem e com o perfil já carregado; Parar/Pular
-  // continuam manuais (não rearma). setState via timeout (regra do eslint).
+  // Entrada no treino: 1ª série começa sozinha uma única vez por montagem.
   useEffect(() => {
     if (autoStarted.current) return
     if (!active || !profileReady || finished || resting || done) return
-    if (holdLeft !== null || seriesLeft !== null) return
+    if (holdDeadline !== null || seriesDeadline !== null) return
     autoStarted.current = true
     const t = window.setTimeout(() => {
-      if (exercise?.type === 'hold') {
-        setHoldLeft(item?.holdSec ?? 30)
-      } else {
-        setSeriesLeft(seriesSec)
-      }
+      startCurrentTimer(exercise?.type, holdTargetSec)
     }, 0)
     return () => window.clearTimeout(t)
   }, [
@@ -259,12 +352,25 @@ export function RunScreen({ session, repo }: RunScreenProps) {
     finished,
     resting,
     done,
-    holdLeft,
-    seriesLeft,
-    exercise,
-    item,
-    seriesSec,
+    holdDeadline,
+    seriesDeadline,
+    exercise?.type,
+    holdTargetSec,
+    startCurrentTimer,
   ])
+
+  // Conclusão disparada em efeito puro quando o deadline é atingido (StrictMode-safe).
+  useEffect(() => {
+    if (resting || finished || done) return
+    if (seriesDeadline !== null && now >= seriesDeadline) {
+      const t = window.setTimeout(handleComplete, 0)
+      return () => window.clearTimeout(t)
+    }
+    if (holdDeadline !== null && now >= holdDeadline) {
+      const t = window.setTimeout(handleComplete, 0)
+      return () => window.clearTimeout(t)
+    }
+  }, [now, seriesDeadline, holdDeadline, resting, finished, done, handleComplete])
 
   async function toggleSound() {
     const next = !soundOn
@@ -279,39 +385,38 @@ export function RunScreen({ session, repo }: RunScreenProps) {
     await repo.saveProfile({ ...profile, soundOn: next })
   }
 
+  // Durante o descanso, `completeSet` já avançou `active` para o próximo exercício/série.
   const nextPreview = useMemo(() => {
-    if (!active || finished) return undefined
-    const nextItem =
-      session.items[active.currentItemIndex + (active.currentSet >= (item?.sets ?? 1) ? 1 : 0)]
-    if (!nextItem || nextItem === item) return undefined
-    return exerciseById[nextItem.exerciseId]?.namePt ?? nextItem.exerciseId
-  }, [active, finished, session, item])
+    if (!active || finished || !exercise || !item) return undefined
+    return `${exercise.namePt} · Série ${active.currentSet}/${item.sets}`
+  }, [active, finished, exercise, item])
 
   const nextThumb = useMemo(() => {
-    if (!active || finished) return undefined
-    const nextItem =
-      session.items[active.currentItemIndex + (active.currentSet >= (item?.sets ?? 1) ? 1 : 0)]
-    if (!nextItem) return undefined
-    const frames = exerciseById[nextItem.exerciseId]?.media.frames
-    return frames?.[0]
-  }, [active, finished, session, item])
+    if (!active || finished || !exercise) return undefined
+    return exercise.media.frames?.[0]
+  }, [active, finished, exercise])
 
-  const handleComplete = useCallback(() => {
-    setSeriesLeft(null)
-    unlockAudio()
-    // Fim da série: avisa que pode sair da posição.
-    if (soundOn) void beep()
-    setActive((prev) => {
-      if (!prev) return prev
-      // Último exercício: sem descanso — termina mais rápido.
-      const lastItem = prev.currentItemIndex === session.items.length - 1
-      const next = completeSet(
-        prev,
-        session,
-        new Date().toISOString(),
-        lastItem ? 0 : (restOverride ?? DEFAULT_REST_SEC),
-      )
-      if (isFinished(next, session)) {
+  function handleSubstitute(toExerciseId: string) {
+    if (!active) return
+    setSeriesDeadline(null)
+    setHoldDeadline(null)
+    setActive(substitute(active, session, toExerciseId))
+  }
+
+  function handleSkipExercise() {
+    if (!active) return
+    const ok =
+      typeof window === 'undefined' ||
+      typeof window.confirm !== 'function' ||
+      window.confirm('Pular este exercício?')
+    if (!ok) return
+    setHoldDeadline(null)
+    setSeriesDeadline(null)
+    const next = skipItem(active, session)
+    setActive(next)
+    if (isFinished(next, session)) {
+      const doneSets = countDoneSets(next)
+      if (doneSets > 0) {
         const durationSec = Math.max(
           0,
           Math.round((Date.now() - Date.parse(next.startedAt)) / 1000),
@@ -325,78 +430,13 @@ export function RunScreen({ session, repo }: RunScreenProps) {
             durationSec,
           })
           .then(() => repo.clearActiveSession())
-        setDone(true)
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          try {
-            navigator.vibrate(200)
-          } catch {
-            /* sem vibração */
-          }
-        }
-      } else if (lastItem) {
-        // Sem painel de descanso: a próxima série começa sozinha.
-        const nextEx =
-          exerciseById[currentExerciseId(next, session) ?? '']
-        const startNext =
-          nextEx?.type === 'hold'
-            ? () =>
-                setHoldLeft(
-                  (v) =>
-                    v ??
-                    session.items[next.currentItemIndex]?.holdSec ??
-                    30,
-                )
-            : () => setSeriesLeft((v) => v ?? seriesSec)
-        window.setTimeout(startNext, 0)
+          .catch(() => undefined)
+      } else {
+        void repo.clearActiveSession().catch(() => undefined)
       }
-      setHoldLeft(null)
-      return next
-    })
-  }, [repo, session, restOverride, seriesSec, soundOn])
-
-  // Timer da série (repetições): contagem regressiva; ao zerar, conclui
-  // a série e pula para a próxima imagem. Tocar de novo conclui antes.
-  useEffect(() => {
-    if (seriesLeft === null || seriesLeft <= 0) return
-    if (resting) return
-    const t = window.setInterval(
-      () =>
-        setSeriesLeft((v) => {
-          if (v === null) return v
-          if (v <= 1) {
-            window.clearInterval(t)
-            handleComplete()
-            return 0
-          }
-          return v - 1
-        }),
-      1000,
-    )
-    return () => window.clearInterval(t)
-  }, [seriesLeft, resting, handleComplete])
-
-  // Troca de exercício/série reinicia a janela da série (chamado nas transições).
-  const resetSeries = useCallback(() => setSeriesLeft(null), [])
-
-  // Timer do hold: contagem regressiva; ao zerar, conclui a série.
-  useEffect(() => {
-    if (holdLeft === null || holdLeft <= 0) return
-    if (resting) return
-    const t = window.setInterval(
-      () =>
-        setHoldLeft((v) => {
-          if (v === null) return v
-          if (v <= 1) {
-            window.clearInterval(t)
-            handleComplete()
-            return 0
-          }
-          return v - 1
-        }),
-      1000,
-    )
-    return () => window.clearInterval(t)
-  }, [holdLeft, resting, handleComplete])
+      setDone(true)
+    }
+  }
 
   if (resumeOffer && !active) {
     return (
@@ -408,7 +448,8 @@ export function RunScreen({ session, repo }: RunScreenProps) {
         </p>
         <button
           type="button"
-          className="touch-target w-full rounded bg-green-700 px-4 font-bold text-white"
+          className="btn-primary w-full"
+          style={{ color: 'var(--on-green)' }}
           onClick={() => {
             setActive(resumeOffer)
             setResumeOffer(null)
@@ -418,7 +459,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
         </button>
         <button
           type="button"
-          className="touch-target w-full rounded border px-4"
+          className="btn-secondary w-full"
           onClick={() => {
             setActive(startSessionWithEntries(session))
             setResumeOffer(null)
@@ -426,22 +467,29 @@ export function RunScreen({ session, repo }: RunScreenProps) {
         >
           Recomeçar
         </button>
+        <Link to="/" className="touch-target text-sm underline opacity-80">
+          Voltar ao início
+        </Link>
       </div>
     )
   }
 
   if (done || (active && finished)) {
-    const totalSets = active?.entries.reduce(
-      (acc, e) => acc + e.sets.filter((s) => s.done).length,
-      0,
-    )
+    const totalSets = active ? countDoneSets(active) : 0
     return (
       <div className="app-shell items-center justify-center gap-4 p-6 text-center">
-        <h1 className="screen-title">Parabéns! Treino concluído!</h1>
-        <p className="tnum text-sm opacity-80">{totalSets ?? 0} séries registradas no histórico local.</p>
+        <h1 className="screen-title">
+          {totalSets > 0 ? 'Parabéns! Treino concluído!' : 'Treino encerrado'}
+        </h1>
+        <p className="tnum text-sm opacity-80">
+          {totalSets > 0
+            ? `${totalSets} séries registradas no histórico local.`
+            : 'Nenhuma série concluída — não foi registrado no histórico.'}
+        </p>
         <Link
           to="/"
           className="btn-primary w-full"
+          style={{ color: 'var(--on-green)' }}
         >
           Voltar ao início
         </Link>
@@ -451,8 +499,11 @@ export function RunScreen({ session, repo }: RunScreenProps) {
 
   if (!active || !item || !exercise) {
     return (
-      <div className="app-shell items-center justify-center p-6">
-        <p>Carregando treino…</p>
+      <div className="app-shell items-center justify-center gap-3 p-6 text-center">
+        <p>{loadError || 'Carregando treino…'}</p>
+        <Link to="/" className="text-sm underline opacity-80">
+          Voltar ao início
+        </Link>
       </div>
     )
   }
@@ -461,8 +512,8 @@ export function RunScreen({ session, repo }: RunScreenProps) {
   const harder = exercise.nextId ? exerciseById[exercise.nextId] : undefined
   const target =
     exercise.type === 'hold'
-      ? `Segure ${item.holdSec ?? 0}s`
-      : `${item.reps ?? 0} reps`
+      ? `Segure ${holdTargetSec}s`
+      : `${item.reps ?? 10} repetições`
 
   return (
     <div className="run-screen app-shell">
@@ -495,23 +546,42 @@ export function RunScreen({ session, repo }: RunScreenProps) {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+        {loadError && (
+          <p role="alert" className="text-xs" style={{ color: 'var(--orange)' }}>
+            {loadError}
+          </p>
+        )}
         <div>
-          <h1 className="text-[22px] leading-tight font-bold">{exercise.namePt}</h1>
+          <h1 className="text-[22px] leading-tight font-bold">
+            {exercise.namePt}
+          </h1>
           <div className="mt-1.5 flex gap-1.5">
-            <span className="tnum rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ background: 'var(--surface-2)' }}>
+            <span
+              className="tnum rounded-full px-2.5 py-0.5 text-xs font-bold"
+              style={{ background: 'var(--surface-2)' }}
+            >
               {active.currentItemIndex + 1}/{session.items.length}
             </span>
-            <span className="tnum rounded-full px-2.5 py-0.5 text-xs font-bold text-white" style={{ background: 'var(--green)' }}>
+            <span
+              className="tnum rounded-full px-2.5 py-0.5 text-xs font-bold"
+              style={{ background: 'var(--green)', color: 'var(--on-green)' }}
+            >
               Série {active.currentSet}/{item.sets}
             </span>
-            <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold opacity-80" style={{ background: 'var(--surface-2)' }}>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-xs font-semibold opacity-80"
+              style={{ background: 'var(--surface-2)' }}
+            >
               {target}
             </span>
           </div>
         </div>
 
         {resting ? (
-          <div className="card flex flex-col items-center gap-1 p-4 text-center" data-testid="rest-panel">
+          <div
+            className="card flex flex-col items-center gap-1 p-4 text-center"
+            data-testid="rest-panel"
+          >
             <p className="text-lg font-bold">Descanse…</p>
             <p className="tnum text-5xl font-bold" data-testid="rest-countdown">
               {formatCountdown(restMs)}
@@ -536,11 +606,11 @@ export function RunScreen({ session, repo }: RunScreenProps) {
               <button
                 type="button"
                 className="btn-primary flex-1"
+                style={{ color: 'var(--on-green)' }}
                 onClick={() =>
-                  setActive((prev) => {
-                    if (!prev?.restEndsAt) return prev ?? null
-                    return { ...prev, restEndsAt: undefined }
-                  })
+                  setActive((prev) =>
+                    prev?.restEndsAt ? { ...prev, restEndsAt: undefined } : prev,
+                  )
                 }
               >
                 Pular descanso
@@ -549,15 +619,16 @@ export function RunScreen({ session, repo }: RunScreenProps) {
                 type="button"
                 className="btn-secondary px-4"
                 onClick={() =>
-                  setActive((prev) => {
-                    if (!prev?.restEndsAt) return prev ?? null
-                    return {
-                      ...prev,
-                      restEndsAt: new Date(
-                        Date.parse(prev.restEndsAt) + 15000,
-                      ).toISOString(),
-                    }
-                  })
+                  setActive((prev) =>
+                    prev?.restEndsAt
+                      ? {
+                          ...prev,
+                          restEndsAt: new Date(
+                            Date.parse(prev.restEndsAt) + 15000,
+                          ).toISOString(),
+                        }
+                      : prev,
+                  )
                 }
               >
                 +15 s
@@ -568,32 +639,42 @@ export function RunScreen({ session, repo }: RunScreenProps) {
           <div className="flex flex-col items-center gap-1">
             <button
               type="button"
-              aria-label={holdLeft === null ? `Iniciar ${item.holdSec ?? 0}s` : `${holdLeft}s… (concluir)`}
+              aria-label={
+                holdLeft === null
+                  ? `Iniciar ${holdTargetSec}s`
+                  : `${holdLeft}s… (concluir)`
+              }
               className="rounded-full"
               onClick={() => {
                 if (holdLeft === null) {
                   unlockAudio()
-                  setHoldLeft(item.holdSec ?? 30)
+                  startCurrentTimer('hold', holdTargetSec)
                 } else {
                   handleComplete()
                 }
               }}
             >
               <TimerRing
-                total={item.holdSec ?? 30}
-                left={holdLeft ?? item.holdSec ?? 30}
-                label={holdLeft === null ? `Segure ${item.holdSec ?? 0}s` : `Faltam ${holdLeft}s`}
+                total={holdTargetSec}
+                left={holdLeft ?? holdTargetSec}
+                label={
+                  holdLeft === null
+                    ? `Segure ${holdTargetSec}s`
+                    : `Faltam ${holdLeft}s`
+                }
               />
             </button>
             <p className="text-sm font-semibold opacity-80">
-              {holdLeft === null ? `Iniciar ${item.holdSec ?? 0}s` : `${holdLeft}s… (concluir)`}
+              {holdLeft === null
+                ? `Iniciar ${holdTargetSec}s`
+                : `${holdLeft}s… (concluir)`}
             </p>
             {holdLeft !== null && (
               <button
                 type="button"
                 className="touch-target rounded-xl px-4 text-sm font-semibold"
                 style={{ background: 'var(--surface-2)' }}
-                onClick={() => setHoldLeft(null)}
+                onClick={() => setHoldDeadline(null)}
               >
                 Parar
               </button>
@@ -603,12 +684,16 @@ export function RunScreen({ session, repo }: RunScreenProps) {
           <div className="flex flex-col items-center gap-1">
             <button
               type="button"
-              aria-label={seriesLeft === null ? `Iniciar a série (${seriesSec}s)` : `${seriesLeft}s… (concluir)`}
+              aria-label={
+                seriesLeft === null
+                  ? `Iniciar a série (${seriesSec}s)`
+                  : `${seriesLeft}s… (concluir)`
+              }
               className="rounded-full"
               onClick={() => {
                 if (seriesLeft === null) {
                   unlockAudio()
-                  setSeriesLeft(seriesSec)
+                  startCurrentTimer('reps', holdTargetSec)
                 } else {
                   handleComplete()
                 }
@@ -617,7 +702,11 @@ export function RunScreen({ session, repo }: RunScreenProps) {
               <TimerRing
                 total={seriesSec}
                 left={seriesLeft ?? seriesSec}
-                label={seriesLeft === null ? `Série de ${seriesSec} segundos` : `Faltam ${seriesLeft}s`}
+                label={
+                  seriesLeft === null
+                    ? `Série de ${seriesSec} segundos`
+                    : `Faltam ${seriesLeft}s`
+                }
               />
             </button>
             <p className="text-sm font-semibold opacity-80">
@@ -630,7 +719,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
                 type="button"
                 className="touch-target rounded-xl px-4 text-sm font-semibold"
                 style={{ background: 'var(--surface-2)' }}
-                onClick={() => setSeriesLeft(null)}
+                onClick={() => setSeriesDeadline(null)}
               >
                 Parar
               </button>
@@ -642,65 +731,42 @@ export function RunScreen({ session, repo }: RunScreenProps) {
           <button
             type="button"
             disabled={!easier}
-            title={easier ? `Trocar por ${easier.namePt}` : 'Sem regressão: já é o mais fácil'}
+            title={
+              easier
+                ? `Trocar por ${easier.namePt}`
+                : 'Sem regressão: já é o mais fácil'
+            }
             className="touch-target min-w-0 flex-1 rounded-xl px-2 text-sm font-semibold disabled:opacity-40"
             style={{ background: 'var(--surface-2)' }}
-            onClick={() => {
-              if (easier) {
-                resetSeries()
-                setActive((p) => (p ? substitute(p, session, easier.id) : p))
-              }
-            }}
+            onClick={() => easier && handleSubstitute(easier.id)}
           >
-            {easier ? `Mais fácil: ${easier.namePt}` : 'Mais fácil (já é o mais fácil)'}
+            {easier
+              ? `Mais fácil: ${easier.namePt}`
+              : 'Mais fácil (já é o mais fácil)'}
           </button>
           <button
             type="button"
             disabled={!harder}
-            title={harder ? `Trocar por ${harder.namePt}` : 'Sem progressão: já é o mais difícil'}
+            title={
+              harder
+                ? `Trocar por ${harder.namePt}`
+                : 'Sem progressão: já é o mais difícil'
+            }
             className="touch-target min-w-0 flex-1 rounded-xl px-2 text-sm font-semibold disabled:opacity-40"
             style={{ background: 'var(--surface-2)' }}
-            onClick={() => {
-              if (harder) {
-                resetSeries()
-                setActive((p) => (p ? substitute(p, session, harder.id) : p))
-              }
-            }}
+            onClick={() => harder && handleSubstitute(harder.id)}
           >
-            {harder ? `Mais difícil: ${harder.namePt}` : 'Mais difícil (já é o mais difícil)'}
+            {harder
+              ? `Mais difícil: ${harder.namePt}`
+              : 'Mais difícil (já é o mais difícil)'}
           </button>
           <button
             type="button"
             className="touch-target rounded-xl px-3 text-sm font-semibold"
             style={{ background: 'var(--surface-2)' }}
-            onClick={() =>
-              setActive((p) => {
-                if (!p) return p
-                const n = skipItem(p, session)
-                if (isFinished(n, session)) {
-                  // Pular até o fim também registra o histórico (séries não feitas).
-                  const durationSec = Math.max(
-                    0,
-                    Math.round((Date.now() - Date.parse(n.startedAt)) / 1000),
-                  )
-                  void repo
-                    .addLog({
-                      id: `${n.sessionId}-${n.startedAt}`,
-                      date: n.startedAt,
-                      sessionId: n.sessionId,
-                      entries: n.entries,
-                      durationSec,
-                    })
-                    .then(() => repo.clearActiveSession())
-                  setDone(true)
-                }
-                setHoldLeft(null)
-                setSeriesLeft(null)
-                return n
-              })
-            }
+            onClick={handleSkipExercise}
           >
-            Pular
+            Pular exercício
           </button>
         </div>
 

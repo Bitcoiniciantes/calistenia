@@ -186,7 +186,7 @@ export function Ajustes({ repo }: { repo: Repository }) {
           </div>
         </div>
         <Link to="/onboarding" className="btn-secondary">
-          Refazer onboarding
+          Editar perfil
         </Link>
       </section>
 

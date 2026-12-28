@@ -24,53 +24,68 @@ describe('Alongamentos: dados', () => {
   })
 })
 
-describe('Alongamentos: troca automática de 30 s', () => {
-  it('avança sozinho após 30 s, pausa congela, grupo troca', () => {
-    vi.useFakeTimers()
+describe('Alongamentos: timer deadline com início manual', () => {
+  it('começa parado, inicia no clique, pausa congela e Anterior fica bloqueado no slide 1', () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    })
     render(<Alongamentos />)
     expect(screen.getByTestId('alongamento-nome').textContent).toBe('Gato camelo')
     expect(screen.getByTestId('alongamento-pos').textContent).toBe('1/18')
+    expect(screen.getByTestId('alongamento-timer').textContent).toBe('Pronto para iniciar')
 
+    // Botão Anterior bloqueado no primeiro slide (não salta para 18/18).
+    const prevBtn = screen.getByRole('button', { name: 'Anterior' }) as HTMLButtonElement
+    expect(prevBtn.disabled).toBe(true)
+    fireEvent.click(prevBtn)
+    expect(screen.getByTestId('alongamento-pos').textContent).toBe('1/18')
+
+    // Não avança sozinho antes de clicar em Iniciar.
     act(() => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByTestId('alongamento-pos').textContent).toBe('1/18')
+
+    // Inicia → após 30s avança para o slide 2.
+    fireEvent.click(screen.getByText('Iniciar'))
+    act(() => {
+      vi.advanceTimersByTime(30_250)
+    })
+    act(() => {
+      vi.runOnlyPendingTimers()
     })
     expect(screen.getByTestId('alongamento-nome').textContent).toBe('Postura da criança')
     expect(screen.getByTestId('alongamento-pos').textContent).toBe('2/18')
 
+    // Pausa congela.
     fireEvent.click(screen.getByText('Pausar'))
-    expect(screen.getByTestId('alongamento-timer').textContent).toBe('Pausado')
+    expect(screen.getByTestId('alongamento-timer').textContent).toBe('Pronto para iniciar')
     act(() => {
       vi.advanceTimersByTime(60_000)
     })
-    expect(screen.getByTestId('alongamento-nome').textContent).toBe('Postura da criança')
+    expect(screen.getByTestId('alongamento-pos').textContent).toBe('2/18')
 
+    // Trocar grupo reinicia parado.
     fireEvent.click(screen.getByText('Vôlei (20)'))
     expect(screen.getByTestId('alongamento-nome').textContent).toBe('Círculos com os braços')
     expect(screen.getByTestId('alongamento-pos').textContent).toBe('1/20')
   })
 
-  it('navegação manual reinicia a contagem', () => {
-    vi.useFakeTimers()
-    render(<Alongamentos />)
-    act(() => {
-      vi.advanceTimersByTime(15_000)
+  it('no fim (18/18) mostra Parabéns; Recomeçar volta ao início', () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
     })
-    expect(screen.getByTestId('alongamento-timer').textContent).toBe('Próxima em 15s')
-    fireEvent.click(screen.getByText('Próxima'))
-    expect(screen.getByTestId('alongamento-nome').textContent).toBe('Postura da criança')
-    expect(screen.getByTestId('alongamento-timer').textContent).toBe('Próxima em 30s')
-  })
-
-  it('no fim (18/18) mostra Parabéns em vez de reiniciar; Recomeçar volta ao início', () => {
-    vi.useFakeTimers()
     render(<Alongamentos />)
-    // 17 avanços até 18/18; o 18º encerra com parabéns.
     for (let k = 0; k < 17; k += 1) {
       fireEvent.click(screen.getByText('Próxima'))
     }
     expect(screen.getByTestId('alongamento-pos').textContent).toBe('18/18')
+    fireEvent.click(screen.getByText('Iniciar'))
     act(() => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(30_250)
+    })
+    act(() => {
+      vi.runOnlyPendingTimers()
     })
     expect(screen.getByTestId('alongamento-fim')).toBeTruthy()
     expect(screen.queryByTestId('alongamento-img')).toBeNull()
@@ -79,7 +94,9 @@ describe('Alongamentos: troca automática de 30 s', () => {
   })
 
   it('usa a duração do perfil quando configurada', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    })
     const repo = {
       getProfile: () =>
         Promise.resolve({
@@ -93,9 +110,13 @@ describe('Alongamentos: troca automática de 30 s', () => {
     await act(async () => {
       render(<Alongamentos repo={repo} />)
     })
+    fireEvent.click(screen.getByText('Iniciar'))
     expect(screen.getByTestId('alongamento-timer').textContent).toBe('Próxima em 10s')
     act(() => {
-      vi.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(10_250)
+    })
+    act(() => {
+      vi.runOnlyPendingTimers()
     })
     expect(screen.getByTestId('alongamento-pos').textContent).toBe('2/18')
   })

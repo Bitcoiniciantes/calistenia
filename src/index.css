@@ -4,34 +4,40 @@
 :root {
   color-scheme: light dark;
   --app-bg: #0e1013;
+  --bg: var(--app-bg);
   --app-fg: #f2f4f7;
   --surface: #161a20;
   --surface-2: #1d222a;
   --border: rgba(255, 255, 255, 0.08);
   --text: #f2f4f7;
   --text-2: #9aa3af;
+  --text-muted: var(--text-2);
   --green: #1db954;
   --green-dark: #128a3e;
+  --on-green: #0b1116;
   --orange: #ff8a1f;
-  --tabbar-bg: rgba(22, 26, 32, 0.88);
+  --tabbar-bg: rgba(22, 26, 32, 0.94);
   --radius-card: 16px;
   --radius-btn: 12px;
   --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 :root[data-theme="light"] {
-  --app-bg: #f6f7f9;
+  --app-bg: #f4f6f8;
+  --bg: var(--app-bg);
   --app-fg: #14181f;
   --surface: #ffffff;
   --surface-2: #eceff3;
-  --border: rgba(0, 0, 0, 0.08);
+  --border: rgba(15, 23, 42, 0.08);
   --text: #14181f;
   --text-2: #5b6470;
+  --text-muted: var(--text-2);
   --green: #1db954;
   --green-dark: #128a3e;
+  --on-green: #0b1116;
   --orange: #e56f0a;
-  --tabbar-bg: rgba(255, 255, 255, 0.88);
-  --shadow-soft: 0 8px 24px rgba(20, 24, 31, 0.1);
+  --tabbar-bg: rgba(255, 255, 255, 0.96);
+  --shadow-soft: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
 body {
@@ -126,7 +132,7 @@ body {
   color: #fff;
 }
 
-/* Cabeçalho das telas principais (título + engrenagem de Ajustes) */
+/* Cabeçalho das telas principais (título + tema + engrenagem de Ajustes) */
 .app-header {
   position: sticky;
   top: 0;
@@ -139,9 +145,7 @@ body {
   justify-content: space-between;
   padding: 12px 16px;
   padding-top: max(12px, env(safe-area-inset-top));
-  background: var(--tabbar-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 .app-header-title {
@@ -278,6 +282,348 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+/* Tela Hoje (sem min-height: 100dvh duplicado para evitar rolagem fantasma) */
+.hoje-shell {
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 16px 24px;
+  box-sizing: border-box;
+}
+
+.hoje-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.hoje-streak--active {
+  background: rgba(255, 138, 31, 0.16);
+  color: var(--orange);
+  border: 1px solid rgba(255, 138, 31, 0.3);
+}
+.hoje-streak--zero {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.hoje-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.hoje-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 2px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.hoje-day--done {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
+}
+.hoje-day--today:not(.hoje-day--done) {
+  border: 2px solid var(--green);
+}
+.hoje-day--future {
+  opacity: 0.45;
+}
+.hoje-day-dow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.78;
+}
+.hoje-day--done .hoje-day-dow {
+  opacity: 0.95;
+}
+.hoje-day-num {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hoje-levels {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.hoje-levels::-webkit-scrollbar {
+  display: none;
+}
+.hoje-level-card {
+  position: relative;
+  flex: 0 0 144px;
+  min-width: 144px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    transform 120ms ease;
+}
+.hoje-level-card:active {
+  transform: scale(0.98);
+}
+.hoje-level-card[aria-pressed="true"] {
+  border: 2px solid var(--green);
+}
+.hoje-level-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #161a20;
+  overflow: hidden;
+}
+.hoje-level-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+.hoje-level-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--on-green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.hoje-level-body {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hoje-level-title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+}
+.hoje-level-sub {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text-muted);
+}
+
+@media (min-width: 640px) {
+  .hoje-levels {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-x: visible;
+    scroll-snap-type: none;
+  }
+  .hoje-level-card {
+    flex: initial;
+  }
+}
+
+.hoje-hero {
+  background: #161a20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.hoje-hero-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(29, 185, 84, 0.18);
+  color: #34d369;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hoje-hero-title {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #f8fafc;
+  margin: 0;
+}
+.hoje-hero-meta {
+  font-size: 13px;
+  color: #9aa3af;
+  margin: 0;
+}
+.hoje-hero-status {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hoje-hero-status--progress {
+  background: rgba(255, 138, 31, 0.18);
+  color: #ffb066;
+}
+.hoje-hero-status--done {
+  background: rgba(29, 185, 84, 0.2);
+  color: #4ade80;
+}
+
+.hoje-exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.hoje-exercise-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+  transition: transform 120ms ease;
+}
+.hoje-exercise-card:active {
+  transform: scale(0.99);
+}
+.hoje-exercise-thumb {
+  position: relative;
+  width: 104px;
+  height: 82px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #161a20;
+  flex-shrink: 0;
+}
+.hoje-exercise-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.hoje-exercise-num {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hoje-exercise-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hoje-exercise-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text);
+  margin: 0;
+}
+.hoje-exercise-meta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 0;
+}
+.hoje-exercise-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.hoje-cta-wrap {
+  position: sticky;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  z-index: 8;
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px 16px 10px;
+  box-sizing: border-box;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.hoje-cta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--green);
+  color: var(--on-green);
+  font-size: 15.5px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(29, 185, 84, 0.28);
+  transition: transform 120ms ease;
+}
+.hoje-cta-btn:active {
+  transform: scale(0.985);
 }
 
 .run-screen {
