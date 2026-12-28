@@ -303,24 +303,29 @@ body {
   opacity: 1;
 }
 
-/* Indicadores clicáveis 1 / 2 / 3 para sequência de 3 quadros */
+/* Indicadores clicáveis 1 / 2 / 3 discretos fora da área útil da imagem */
 .exercise-steps {
   position: absolute;
   bottom: 8px;
-  left: 8px;
+  left: 6px;
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   z-index: 2;
 }
 
 .exercise-step-dot {
-  min-width: 32px;
-  min-height: 32px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(0, 0, 0, 0.55);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 10px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
