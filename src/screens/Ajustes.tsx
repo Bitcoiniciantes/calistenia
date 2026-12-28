@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Repository } from '../repo/Repository'
 import type { UserProfile } from '../repo/types'
-import { APP_VERSION } from '../version'
 
 const GOAL_PT: Record<string, string> = {
   strength: 'Força',
@@ -144,7 +143,7 @@ export function Ajustes({ repo }: { repo: Repository }) {
     profile?.equipment?.map((e) => EQUIP_PT[e] ?? e).join(', ') || '—'
 
   return (
-    <div className="app-shell gap-5 p-4">
+    <div className="app-shell gap-5 p-4 pb-2">
       <h1 className="screen-title">Ajustes</h1>
 
       <section aria-label="Perfil" className="flex flex-col gap-2">
@@ -248,17 +247,12 @@ export function Ajustes({ repo }: { repo: Repository }) {
         </div>
       </section>
 
-      <section aria-label="Versão" className="flex flex-col gap-2">
-        {sectionTitle('Versão')}
-        <p className="caption" data-testid="app-version-ajustes">
-          {APP_VERSION}
-        </p>
-        <p className="caption opacity-70">Copyright © 2026 Jhamad</p>
-      </section>
-
-      <Link to="/" className="text-center text-sm underline opacity-80">
-        Voltar ao início
-      </Link>
+      <p
+        className="caption mt-auto pt-1 text-center text-xs opacity-70"
+        data-testid="app-version-ajustes"
+      >
+        Copyright © 2026 Jhamad · v1.0
+      </p>
     </div>
   )
 }
