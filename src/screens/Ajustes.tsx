@@ -25,19 +25,13 @@ function sectionTitle(label: string) {
   )
 }
 
-/** Ajustes: perfil, lembrete de treino, tempos e tema. */
+/** Ajustes: perfil, lembrete de treino, tempos e informações. */
 export function Ajustes({ repo }: { repo: Repository }) {
   const [profile, setProfile] = useState<UserProfile | undefined>()
   const [reminder, setReminder] = useState('')
   const [seriesSec, setSeriesSec] = useState('30')
   const [restSec, setRestSec] = useState('')
   const [alongSec, setAlongSec] = useState('30')
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    typeof document !== 'undefined' &&
-    document.documentElement.dataset['theme'] === 'light'
-      ? 'light'
-      : 'dark',
-  )
   const [msgLembrete, setMsgLembrete] = useState('')
   const [msgTempos, setMsgTempos] = useState('')
 
@@ -50,16 +44,6 @@ export function Ajustes({ repo }: { repo: Repository }) {
       setAlongSec(String(p?.alongamentoSec ?? 30))
     })
   }, [repo])
-
-  function applyTheme(next: 'light' | 'dark') {
-    setTheme(next)
-    document.documentElement.dataset['theme'] = next
-    try {
-      localStorage.setItem('calistenia-theme', next)
-    } catch {
-      /* sem storage */
-    }
-  }
 
   function baseProfile(): UserProfile {
     return (
@@ -247,35 +231,29 @@ export function Ajustes({ repo }: { repo: Repository }) {
         </div>
       </section>
 
-      <section aria-label="Limites" className="flex flex-col gap-2">
-        {sectionTitle('Limites')}
+      <section aria-label="Informações" className="flex flex-col gap-2">
+        {sectionTitle('Informações')}
         <div className="card p-4">
-          <ul className="caption list-disc pl-5">
-            <li>Exige o primeiro carregamento online; depois funciona offline.</li>
+          <ul className="caption list-disc space-y-1.5 pl-5">
             <li>
-              No iOS, instalação, precache, Wake Lock e notificações podem variar.
+              Funciona offline após o primeiro acesso — seus treinos e histórico
+              ficam salvos no próprio aparelho.
+            </li>
+            <li>
+              No iPhone/iPad (iOS), alguns recursos do navegador — como manter a
+              tela acesa durante o treino e lembretes — podem variar conforme a
+              versão do sistema.
             </li>
           </ul>
         </div>
       </section>
 
-      <section aria-label="Tema" className="flex flex-col gap-2">
-        {sectionTitle('Tema')}
-        <button
-          type="button"
-          onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-pressed={theme === 'dark'}
-          className="btn-secondary"
-        >
-          Tema: {theme === 'dark' ? 'escuro' : 'claro'} (trocar)
-        </button>
-      </section>
-
       <section aria-label="Versão" className="flex flex-col gap-2">
         {sectionTitle('Versão')}
         <p className="caption" data-testid="app-version-ajustes">
-          {APP_VERSION} · Funciona offline após o primeiro carregamento.
+          {APP_VERSION}
         </p>
+        <p className="caption opacity-70">Copyright © 2026 Jhamad</p>
       </section>
 
       <Link to="/" className="text-center text-sm underline opacity-80">
