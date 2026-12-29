@@ -242,10 +242,10 @@ export function Ajustes({ repo }: { repo: Repository }) {
 
       {!isStandalone() && (
         <section
-          aria-label="Instalar na Tela de Início"
+          aria-label="Atalho na Tela de Início"
           className="flex flex-col gap-2"
         >
-          {sectionTitle('Instalar na Tela de Início')}
+          {sectionTitle('Atalho na Tela de Início')}
           <div className="card flex flex-col gap-3 p-4 text-sm">
             <div>
               <p className="font-semibold">iPhone (Safari)</p>
