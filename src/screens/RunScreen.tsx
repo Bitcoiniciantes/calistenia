@@ -25,7 +25,7 @@ function formatCountdown(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** Anel de progresso do cronômetro (série e hold): segundos grandes no centro. */
+/** Anel de progresso do cronômetro (série e hold): compacto (108px) para caber em 100dvh. */
 function TimerRing({
   total,
   left,
@@ -35,13 +35,13 @@ function TimerRing({
   left: number
   label: string
 }) {
-  const c = 2 * Math.PI * 52
+  const c = 2 * Math.PI * 46
   const safeTotal = Math.max(1, total)
   return (
     <svg
-      viewBox="0 0 120 120"
-      width="148"
-      height="148"
+      viewBox="0 0 108 108"
+      width="108"
+      height="108"
       role="progressbar"
       aria-valuenow={safeTotal - Math.max(0, left)}
       aria-valuemin={0}
@@ -49,33 +49,33 @@ function TimerRing({
       aria-label={label}
     >
       <circle
-        cx="60"
-        cy="60"
-        r="52"
+        cx="54"
+        cy="54"
+        r="46"
         fill="none"
         stroke="var(--surface-2)"
-        strokeWidth="10"
+        strokeWidth="9"
       />
       <circle
-        cx="60"
-        cy="60"
-        r="52"
+        cx="54"
+        cy="54"
+        r="46"
         fill="none"
         stroke="var(--green)"
-        strokeWidth="10"
+        strokeWidth="9"
         strokeLinecap="round"
         strokeDasharray={c}
         strokeDashoffset={c * (Math.max(0, left) / safeTotal)}
-        transform="rotate(-90 60 60)"
+        transform="rotate(-90 54 54)"
       />
       <text
-        x="60"
-        y="60"
+        x="54"
+        y="54"
         textAnchor="middle"
         dominantBaseline="central"
         fill="var(--text)"
-        fontSize="30"
-        fontWeight="700"
+        fontSize="26"
+        fontWeight="800"
         style={{ fontVariantNumeric: 'tabular-nums' }}
       >
         {Math.max(0, left)}s
@@ -522,24 +522,6 @@ export function RunScreen({ session, repo }: RunScreenProps) {
 
   return (
     <div className="run-screen app-shell">
-      <div className="flex items-center justify-between px-4 pt-2">
-        <Link
-          to="/"
-          title="Sair (o treino fica salvo e dá para retomar)"
-          className="touch-target text-sm font-semibold underline opacity-80"
-        >
-          ‹ Sair
-        </Link>
-        <button
-          type="button"
-          onClick={() => void toggleSound()}
-          aria-pressed={soundOn}
-          className="touch-target rounded-xl px-3 text-xs font-semibold"
-          style={{ background: 'var(--surface-2)' }}
-        >
-          Som: {soundOn ? 'ligado' : 'desligado'}
-        </button>
-      </div>
       <div className="run-media">
         <ExerciseMedia
           key={exercise.id}
@@ -550,17 +532,51 @@ export function RunScreen({ session, repo }: RunScreenProps) {
         />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <div className="run-body">
         {loadError && (
-          <p role="alert" className="text-xs" style={{ color: 'var(--orange)' }}>
+          <p role="alert" className="text-center text-xs" style={{ color: 'var(--orange)' }}>
             {loadError}
           </p>
         )}
+
         <div>
-          <h1 className="text-[22px] leading-tight font-bold">
-            {exercise.namePt}
-          </h1>
-          <div className="mt-1.5 flex gap-1.5">
+          <div className="run-title-row">
+            <Link
+              to="/"
+              title="Sair (o treino fica salvo e dá para retomar)"
+              className="run-exit-link"
+            >
+              ‹ Sair
+            </Link>
+            <h1 className="run-title">{exercise.namePt}</h1>
+            <button
+              type="button"
+              onClick={() => void toggleSound()}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? 'Som ligado' : 'Som desligado'}
+              title={soundOn ? 'Som ligado' : 'Som desligado'}
+              className={`run-bell-btn ${soundOn ? 'run-bell-btn--on' : ''}`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                {!soundOn && (
+                  <path d="M3.5 3.5 20.5 20.5" stroke="#ef4444" strokeWidth={2.4} />
+                )}
+              </svg>
+            </button>
+          </div>
+          <div className="mt-1.5 flex flex-wrap justify-center gap-1.5">
             <span
               className="tnum rounded-full px-2.5 py-0.5 text-xs font-bold"
               style={{ background: 'var(--surface-2)' }}
@@ -582,214 +598,249 @@ export function RunScreen({ session, repo }: RunScreenProps) {
           </div>
         </div>
 
-        {resting ? (
-          <div
-            className="card flex flex-col items-center gap-1 p-4 text-center"
-            data-testid="rest-panel"
-          >
-            <p className="text-lg font-bold">Descanse…</p>
-            <p className="tnum text-5xl font-bold" data-testid="rest-countdown">
-              {formatCountdown(restMs)}
-            </p>
-            <p className="caption">respire e prepare a próxima</p>
-            {(nextPreview ?? nextThumb) && (
-              <p className="mt-1 flex items-center gap-2 text-sm">
-                {nextThumb && (
-                  <img
-                    src={pub(nextThumb)}
-                    alt=""
-                    aria-hidden="true"
-                    className="h-12 w-12 rounded-xl object-cover"
-                  />
-                )}
-                <span className="opacity-80">
-                  Próximo: {nextPreview ?? 'próxima série'}
-                </span>
+        <div className="flex flex-col items-center justify-center">
+          {resting ? (
+            <div
+              className="card flex w-full flex-col items-center gap-1.5 p-3 text-center"
+              data-testid="rest-panel"
+            >
+              <p className="text-sm font-bold">Descanse…</p>
+              <p className="tnum text-4xl leading-none font-bold" data-testid="rest-countdown">
+                {formatCountdown(restMs)}
               </p>
-            )}
-            <div className="mt-2 flex w-full gap-2">
-              <button
-                type="button"
-                className="btn-primary flex-1"
-                style={{ color: 'var(--on-green)' }}
-                onClick={() =>
-                  setActive((prev) =>
-                    prev?.restEndsAt ? { ...prev, restEndsAt: undefined } : prev,
-                  )
-                }
-              >
-                Pular descanso
-              </button>
-              <button
-                type="button"
-                className="btn-secondary px-4"
-                onClick={() =>
-                  setActive((prev) =>
-                    prev?.restEndsAt
-                      ? {
-                          ...prev,
-                          restEndsAt: new Date(
-                            Date.parse(prev.restEndsAt) + 15000,
-                          ).toISOString(),
-                        }
-                      : prev,
-                  )
-                }
-              >
-                +15 s
-              </button>
+              {(nextPreview ?? nextThumb) && (
+                <p className="flex items-center gap-2 text-xs">
+                  {nextThumb && (
+                    <img
+                      src={pub(nextThumb)}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-10 w-10 rounded-lg object-cover"
+                    />
+                  )}
+                  <span className="opacity-80">
+                    Próximo: {nextPreview ?? 'próxima série'}
+                  </span>
+                </p>
+              )}
+              <div className="mt-1 flex w-full gap-2">
+                <button
+                  type="button"
+                  className="btn-primary flex-1 !min-h-[42px] text-sm"
+                  style={{ color: 'var(--on-green)' }}
+                  onClick={() =>
+                    setActive((prev) =>
+                      prev?.restEndsAt ? { ...prev, restEndsAt: undefined } : prev,
+                    )
+                  }
+                >
+                  Pular descanso
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary !min-h-[42px] px-3 text-sm"
+                  onClick={() =>
+                    setActive((prev) =>
+                      prev?.restEndsAt
+                        ? {
+                            ...prev,
+                            restEndsAt: new Date(
+                              Date.parse(prev.restEndsAt) + 15000,
+                            ).toISOString(),
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  +15 s
+                </button>
+              </div>
             </div>
-          </div>
-        ) : exercise.type === 'hold' ? (
-          <div className="flex flex-col items-center gap-1">
-            <button
-              type="button"
-              aria-label={
-                holdLeft === null
-                  ? `Iniciar ${holdTargetSec}s`
-                  : `${holdLeft}s… (concluir)`
-              }
-              className="rounded-full"
-              onClick={() => {
-                if (holdLeft === null) {
-                  if (soundOn) unlockAudio()
-                  startCurrentTimer('hold', holdTargetSec)
-                } else {
-                  handleComplete()
-                }
-              }}
-            >
-              <TimerRing
-                total={holdTargetSec}
-                left={holdLeft ?? holdTargetSec}
-                label={
+          ) : exercise.type === 'hold' ? (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                aria-label={
                   holdLeft === null
-                    ? `Segure ${holdTargetSec}s`
-                    : `Faltam ${holdLeft}s`
+                    ? `Iniciar ${holdTargetSec}s`
+                    : `${holdLeft}s… (concluir)`
                 }
-              />
-            </button>
-            <p className="text-sm font-semibold opacity-80">
-              {holdLeft === null
-                ? `Iniciar ${holdTargetSec}s`
-                : `${holdLeft}s… (concluir)`}
-            </p>
-            {holdLeft !== null && (
+                className="rounded-full"
+                onClick={() => {
+                  if (holdLeft === null) {
+                    if (soundOn) unlockAudio()
+                    startCurrentTimer('hold', holdTargetSec)
+                  } else {
+                    handleComplete()
+                  }
+                }}
+              >
+                <TimerRing
+                  total={holdTargetSec}
+                  left={holdLeft ?? holdTargetSec}
+                  label={
+                    holdLeft === null
+                      ? `Segure ${holdTargetSec}s`
+                      : `Faltam ${holdLeft}s`
+                  }
+                />
+              </button>
+              <div className="flex items-center gap-2">
+                {holdLeft !== null ? (
+                  <>
+                    <button
+                      type="button"
+                      className="h-9 rounded-xl px-4 text-xs font-bold"
+                      style={{ background: 'var(--surface-2)' }}
+                      onClick={() => setHoldDeadline(null)}
+                    >
+                      Parar
+                    </button>
+                    <button
+                      type="button"
+                      className="h-9 rounded-xl px-4 text-xs font-bold"
+                      style={{ background: 'var(--green)', color: 'var(--on-green)' }}
+                      onClick={handleComplete}
+                    >
+                      Concluir
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="h-9 rounded-xl px-5 text-xs font-bold"
+                    style={{ background: 'var(--green)', color: 'var(--on-green)' }}
+                    onClick={() => {
+                      if (soundOn) unlockAudio()
+                      startCurrentTimer('hold', holdTargetSec)
+                    }}
+                  >
+                    Iniciar
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
               <button
                 type="button"
-                className="touch-target rounded-xl px-4 text-sm font-semibold"
-                style={{ background: 'var(--surface-2)' }}
-                onClick={() => setHoldDeadline(null)}
-              >
-                Parar
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-1">
-            <button
-              type="button"
-              aria-label={
-                seriesLeft === null
-                  ? `Iniciar a série (${seriesSec}s)`
-                  : `${seriesLeft}s… (concluir)`
-              }
-              className="rounded-full"
-              onClick={() => {
-                if (seriesLeft === null) {
-                  if (soundOn) unlockAudio()
-                  startCurrentTimer('reps', holdTargetSec)
-                } else {
-                  handleComplete()
-                }
-              }}
-            >
-              <TimerRing
-                total={seriesSec}
-                left={seriesLeft ?? seriesSec}
-                label={
+                aria-label={
                   seriesLeft === null
-                    ? `Série de ${seriesSec} segundos`
-                    : `Faltam ${seriesLeft}s`
+                    ? `Iniciar a série (${seriesSec}s)`
+                    : `${seriesLeft}s… (concluir)`
                 }
-              />
-            </button>
-            <p className="text-sm font-semibold opacity-80">
-              {seriesLeft === null
-                ? `Iniciar a série (${seriesSec}s)`
-                : `${seriesLeft}s… (concluir)`}
-            </p>
-            {seriesLeft !== null && (
-              <button
-                type="button"
-                className="touch-target rounded-xl px-4 text-sm font-semibold"
-                style={{ background: 'var(--surface-2)' }}
-                onClick={() => setSeriesDeadline(null)}
+                className="rounded-full"
+                onClick={() => {
+                  if (seriesLeft === null) {
+                    if (soundOn) unlockAudio()
+                    startCurrentTimer('reps', holdTargetSec)
+                  } else {
+                    handleComplete()
+                  }
+                }}
               >
-                Parar
+                <TimerRing
+                  total={seriesSec}
+                  left={seriesLeft ?? seriesSec}
+                  label={
+                    seriesLeft === null
+                      ? `Série de ${seriesSec} segundos`
+                      : `Faltam ${seriesLeft}s`
+                  }
+                />
               </button>
-            )}
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={!easier}
-            title={
-              easier
-                ? `Trocar por ${easier.namePt}`
-                : 'Sem regressão: já é o mais fácil'
-            }
-            className="touch-target min-w-0 flex-1 rounded-xl px-2 text-sm font-semibold disabled:opacity-40"
-            style={{ background: 'var(--surface-2)' }}
-            onClick={() => easier && handleSubstitute(easier.id)}
-          >
-            {easier
-              ? `Mais fácil: ${easier.namePt}`
-              : 'Mais fácil (já é o mais fácil)'}
-          </button>
-          <button
-            type="button"
-            disabled={!harder}
-            title={
-              harder
-                ? `Trocar por ${harder.namePt}`
-                : 'Sem progressão: já é o mais difícil'
-            }
-            className="touch-target min-w-0 flex-1 rounded-xl px-2 text-sm font-semibold disabled:opacity-40"
-            style={{ background: 'var(--surface-2)' }}
-            onClick={() => harder && handleSubstitute(harder.id)}
-          >
-            {harder
-              ? `Mais difícil: ${harder.namePt}`
-              : 'Mais difícil (já é o mais difícil)'}
-          </button>
-          <button
-            type="button"
-            className="touch-target rounded-xl px-3 text-sm font-semibold"
-            style={{ background: 'var(--surface-2)' }}
-            onClick={handleSkipExercise}
-          >
-            Pular exercício
-          </button>
+              <div className="flex items-center gap-2">
+                {seriesLeft !== null ? (
+                  <>
+                    <button
+                      type="button"
+                      className="h-9 rounded-xl px-4 text-xs font-bold"
+                      style={{ background: 'var(--surface-2)' }}
+                      onClick={() => setSeriesDeadline(null)}
+                    >
+                      Parar
+                    </button>
+                    <button
+                      type="button"
+                      className="h-9 rounded-xl px-4 text-xs font-bold"
+                      style={{ background: 'var(--green)', color: 'var(--on-green)' }}
+                      onClick={handleComplete}
+                    >
+                      Concluir série
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="h-9 rounded-xl px-5 text-xs font-bold"
+                    style={{ background: 'var(--green)', color: 'var(--on-green)' }}
+                    onClick={() => {
+                      if (soundOn) unlockAudio()
+                      startCurrentTimer('reps', holdTargetSec)
+                    }}
+                  >
+                    Iniciar série
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
-        <details>
-          <summary className="touch-target text-sm font-medium">
-            Dicas e erros comuns
-          </summary>
-          <ul className="list-disc pl-5 text-sm">
-            {exercise.cues.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          <ul className="list-disc pl-5 text-sm">
-            {exercise.commonMistakes.map((m) => (
-              <li key={m}>Evite: {m}</li>
-            ))}
-          </ul>
-        </details>
+        <div className="flex flex-col gap-2">
+          <div className="run-footer-actions">
+            <button
+              type="button"
+              disabled={!easier}
+              title={
+                easier
+                  ? `Trocar por ${easier.namePt}`
+                  : 'Sem regressão: já é o mais fácil'
+              }
+              className="run-footer-btn"
+              onClick={() => easier && handleSubstitute(easier.id)}
+            >
+              Mais fácil
+            </button>
+            <button
+              type="button"
+              disabled={!harder}
+              title={
+                harder
+                  ? `Trocar por ${harder.namePt}`
+                  : 'Sem progressão: já é o mais difícil'
+              }
+              className="run-footer-btn"
+              onClick={() => harder && handleSubstitute(harder.id)}
+            >
+              Mais difícil
+            </button>
+            <button
+              type="button"
+              className="run-footer-btn"
+              onClick={handleSkipExercise}
+            >
+              Pular
+            </button>
+          </div>
+          <details className="text-center">
+            <summary className="cursor-pointer text-xs font-medium opacity-75">
+              Dicas e erros comuns
+            </summary>
+            <div className="mt-1.5 max-h-24 overflow-y-auto text-left text-xs opacity-85">
+              <ul className="list-disc pl-5">
+                {exercise.cues.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              <ul className="mt-1 list-disc pl-5">
+                {exercise.commonMistakes.map((m) => (
+                  <li key={m}>Evite: {m}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   )
