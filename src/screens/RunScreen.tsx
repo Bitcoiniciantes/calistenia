@@ -115,7 +115,7 @@ function unlockAudio() {
   }
 }
 
-async function beep(): Promise<void> {
+async function beep(durationSec = 0.22): Promise<void> {
   try {
     const ctx = audioCtx()
     if (!ctx) return
@@ -123,7 +123,7 @@ async function beep(): Promise<void> {
     const osc = ctx.createOscillator()
     osc.connect(ctx.destination)
     osc.start()
-    osc.stop(ctx.currentTime + 0.3)
+    osc.stop(ctx.currentTime + durationSec)
   } catch {
     /* sem som */
   }
@@ -146,7 +146,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
   const [seriesSec, setSeriesSec] = useState(DEFAULT_SERIES_SEC)
   const [restOverride, setRestOverride] = useState<number | undefined>()
   const [done, setDone] = useState(false)
-  const [soundOn, setSoundOn] = useState(true)
+  const [soundOn, setSoundOn] = useState(false)
   const [profileReady, setProfileReady] = useState(false)
   const wasResting = useRef(false)
   const autoStarted = useRef(false)
@@ -194,7 +194,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
       .getProfile()
       .then((p) => {
         if (cancelled) return
-        if (p?.soundOn === false) setSoundOn(false)
+        setSoundOn(p?.soundOn === true)
         if (p?.seriesSec) setSeriesSec(p.seriesSec)
         setRestOverride(p?.restSecOverride)
         setProfileReady(true)
@@ -260,8 +260,10 @@ export function RunScreen({ session, repo }: RunScreenProps) {
 
     setSeriesDeadline(null)
     setHoldDeadline(null)
-    unlockAudio()
-    if (soundOn) void beep()
+    if (soundOn) {
+      unlockAudio()
+      void beep()
+    }
 
     // Último exercício: sem descanso. Demais: usa override do perfil ou item.restSec do programa.
     const lastItem = active.currentItemIndex === session.items.length - 1
@@ -375,7 +377,10 @@ export function RunScreen({ session, repo }: RunScreenProps) {
   async function toggleSound() {
     const next = !soundOn
     setSoundOn(next)
-    unlockAudio()
+    if (next) {
+      unlockAudio()
+      void beep(0.12)
+    }
     const profile = (await repo.getProfile()) ?? {
       startingPoints: {},
       equipment: [] as string[],
@@ -647,7 +652,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
               className="rounded-full"
               onClick={() => {
                 if (holdLeft === null) {
-                  unlockAudio()
+                  if (soundOn) unlockAudio()
                   startCurrentTimer('hold', holdTargetSec)
                 } else {
                   handleComplete()
@@ -692,7 +697,7 @@ export function RunScreen({ session, repo }: RunScreenProps) {
               className="rounded-full"
               onClick={() => {
                 if (seriesLeft === null) {
-                  unlockAudio()
+                  if (soundOn) unlockAudio()
                   startCurrentTimer('reps', holdTargetSec)
                 } else {
                   handleComplete()

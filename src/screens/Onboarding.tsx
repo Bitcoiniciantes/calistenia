@@ -43,6 +43,7 @@ export function Onboarding({ repo }: { repo: Repository }) {
       daysPerWeek: days,
       goal,
       activeProgramId: recommended.id,
+      soundOn: existing?.soundOn ?? false,
     })
     navigate('/')
   }
