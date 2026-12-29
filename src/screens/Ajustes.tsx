@@ -24,6 +24,16 @@ function sectionTitle(label: string) {
   )
 }
 
+function isStandalone(): boolean {
+  if (typeof window === 'undefined') return false
+  const iosStandalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  const displayStandalone =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches
+  return iosStandalone || displayStandalone
+}
+
 /** Ajustes: perfil, lembrete de treino, tempos e informações. */
 export function Ajustes({ repo }: { repo: Repository }) {
   const [profile, setProfile] = useState<UserProfile | undefined>()
@@ -229,6 +239,37 @@ export function Ajustes({ repo }: { repo: Repository }) {
           </p>
         </div>
       </section>
+
+      {!isStandalone() && (
+        <section
+          aria-label="Instalar na Tela de Início"
+          className="flex flex-col gap-2"
+        >
+          {sectionTitle('Instalar na Tela de Início')}
+          <div className="card flex flex-col gap-3 p-4 text-sm">
+            <div>
+              <p className="font-semibold">iPhone (Safari)</p>
+              <ol className="caption mt-1 list-decimal space-y-0.5 pl-5">
+                <li>Toque no ícone de compartilhar na barra do Safari.</li>
+                <li>Role e escolha &ldquo;Adicionar à Tela de Início&rdquo;.</li>
+                <li>Confirme tocando em &ldquo;Adicionar&rdquo;.</li>
+              </ol>
+            </div>
+            <div>
+              <p className="font-semibold">Android (Chrome)</p>
+              <ol className="caption mt-1 list-decimal space-y-0.5 pl-5">
+                <li>Toque no menu (⋮) no canto superior direito.</li>
+                <li>Escolha &ldquo;Adicionar à tela inicial&rdquo; ou &ldquo;Instalar app&rdquo;.</li>
+                <li>Confirme tocando em &ldquo;Instalar&rdquo;.</li>
+              </ol>
+            </div>
+            <p className="caption opacity-80">
+              Dica: abra o link fora do WhatsApp ou Instagram (direto no Safari
+              ou Chrome) para aparecer a opção de instalação.
+            </p>
+          </div>
+        </section>
+      )}
 
       <section aria-label="Informações" className="flex flex-col gap-2">
         {sectionTitle('Informações')}
