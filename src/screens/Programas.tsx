@@ -2,57 +2,32 @@
 import { Link, useParams } from 'react-router-dom'
 import { exerciseById } from '../data/exercises'
 import { programById, programs } from '../data/programs'
+import { pub } from '../media'
 import type { Repository } from '../repo/Repository'
 import { challengeUnlocked } from '../repo/training'
 import type { UserProfile } from '../repo/types'
 
-const LEVEL_PT: Record<number, string> = {
-  1: 'Iniciante',
-  2: 'Intermediário',
-  3: 'Avançado',
-}
-
-/** Faixa por programa: iniciante verde, intermediário azul, avançado laranja, desafio roxo. */
-function band(id: string, level: number): { from: string; to: string } {
-  if (id === 'desafio-28d') return { from: '#7c3aed', to: '#4c1d95' }
-  if (level >= 3) return { from: '#ff8a1f', to: '#b34d00' }
-  if (level === 2) return { from: '#3b82f6', to: '#1d4ed8' }
-  return { from: '#1db954', to: '#128a3e' }
-}
-
-function ProgramIcon({ id }: { id: string }) {
-  const common = {
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.8,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    'aria-hidden': true,
-    width: 26,
-    height: 26,
-  } as const
-  if (id === 'desafio-28d') {
-    return (
-      <svg {...common}>
-        <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
-        <path d="M3.5 9.7h17M8 3v3.6M16 3v3.6M9 14l2 2 4-4.5" />
-      </svg>
-    )
-  }
-  if (id.startsWith('avancado')) {
-    return (
-      <svg {...common}>
-        <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
-        <path d="M7 5H4a1 1 0 0 0-1 1c0 2.5 2 4 4 4M17 5h3a1 1 0 0 1 1 1c0 2.5-2 4-4 4M12 14v4M8.5 20.5h7" />
-      </svg>
-    )
-  }
-  return (
-    <svg {...common}>
-      <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />
-    </svg>
-  )
+const PROGRAM_META: Record<string, { badge: string; image: string; unit: string }> = {
+  'desafio-28d': {
+    badge: 'Novato',
+    image: '/media/wall-pushup-1.webp',
+    unit: 'sessões',
+  },
+  'iniciante-3d': {
+    badge: 'Iniciante',
+    image: '/media/pushup-1.webp',
+    unit: 'fichas',
+  },
+  'intermediario-4d': {
+    badge: 'Intermediário',
+    image: '/media/pike-pushup-1.webp',
+    unit: 'fichas',
+  },
+  'avancado-6d': {
+    badge: 'Avançado',
+    image: '/media/archer-pushup-1.webp',
+    unit: 'fichas',
+  },
 }
 
 export function Programas({ repo }: { repo: Repository }) {
@@ -69,7 +44,11 @@ export function Programas({ repo }: { repo: Repository }) {
       <h1 className="screen-title">Programas</h1>
       <ul className="flex flex-col gap-3">
         {programs.map((p) => {
-          const c = band(p.id, p.level)
+          const meta = PROGRAM_META[p.id] ?? {
+            badge: `Nível ${p.level}`,
+            image: '/media/placeholder.svg',
+            unit: 'fichas',
+          }
           const active = activeId === p.id
           const isChallenge = p.id === 'desafio-28d'
           const unlocked = isChallenge
@@ -80,45 +59,81 @@ export function Programas({ repo }: { repo: Repository }) {
               )
             : 0
           const doneCount = isChallenge
-            ? p.sessions.filter((s) =>
-                sessionIds.includes(s.id),
-              ).length
+            ? p.sessions.filter((s) => sessionIds.includes(s.id)).length
             : 0
+
           return (
-            <li key={p.id} className="card overflow-hidden">
-              <Link to={`/programas/${p.id}`} className="block">
-                <div
-                  className="flex items-center gap-3 p-4 text-white"
-                  style={{
-                    background: `linear-gradient(135deg, ${c.from}, ${c.to})`,
-                  }}
-                >
-                  <ProgramIcon id={p.id} />
+            <li
+              key={p.id}
+              className="card overflow-hidden"
+              style={
+                active
+                  ? { border: '2px solid var(--green)' }
+                  : undefined
+              }
+            >
+              <Link to={`/programas/${p.id}`} className="flex flex-col gap-2.5 p-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="h-16 w-16 shrink-0 overflow-hidden rounded-xl"
+                    style={{ background: '#161a20' }}
+                  >
+                    <img
+                      src={pub(meta.image)}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <p className="card-title truncate text-white">{p.namePt}</p>
-                    <p className="tnum text-sm text-white/85">
-                      {p.sessions.length} sessões · {p.daysPerWeek}d/sem
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                        style={{
+                          background: 'var(--surface-2)',
+                          color: 'var(--text-2)',
+                        }}
+                      >
+                        {meta.badge}
+                      </span>
+                      {active && (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                          style={{
+                            background: 'var(--green)',
+                            color: 'var(--on-green)',
+                          }}
+                        >
+                          Ativo
+                        </span>
+                      )}
+                    </div>
+                    <p className="card-title mt-1 truncate">{p.namePt}</p>
+                    <p className="caption tnum">
+                      {p.daysPerWeek}d/sem · {p.sessions.length} {meta.unit}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-black/25 px-2.5 py-0.5 text-xs font-bold text-white">
-                    {isChallenge ? 'Desafio' : (LEVEL_PT[p.level] ?? `Nível ${p.level}`)}
-                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="shrink-0 opacity-45"
+                  >
+                    <path d="m9.5 6.5 5.5 5.5-5.5 5.5" />
+                  </svg>
                 </div>
-                <div className="flex items-center gap-2 p-3">
-                  {active && (
-                    <span
-                      className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
-                      style={{ background: 'var(--green)' }}
-                    >
-                      Em andamento
-                    </span>
-                  )}
-                  {isChallenge && active && (
-                    <span className="tnum text-xs font-semibold opacity-80">
+
+                {isChallenge && active && (
+                  <div className="flex items-center gap-2">
+                    <span className="caption tnum shrink-0 font-semibold">
                       Dia {unlocked} de {p.sessions.length}
                     </span>
-                  )}
-                  {isChallenge && active && (
                     <span
                       className="h-2 flex-1 overflow-hidden rounded-full"
                       role="progressbar"
@@ -136,8 +151,8 @@ export function Programas({ repo }: { repo: Repository }) {
                         }}
                       />
                     </span>
-                  )}
-                </div>
+                  </div>
+                )}
               </Link>
             </li>
           )
@@ -176,7 +191,11 @@ export function DetalhePrograma({ repo }: { repo: Repository }) {
     )
   }
   const isChallenge = program.id === 'desafio-28d'
-  const unlocked = challengeUnlocked(program.id, [...doneIds].map((sessionId) => ({ sessionId })), program.sessions.length)
+  const unlocked = challengeUnlocked(
+    program.id,
+    [...doneIds].map((sessionId) => ({ sessionId })),
+    program.sessions.length,
+  )
   const active = profile?.activeProgramId === program.id
 
   async function activate() {
@@ -194,23 +213,38 @@ export function DetalhePrograma({ repo }: { repo: Repository }) {
 
   return (
     <div className="app-shell gap-3 p-4">
-      <Link to="/programas" className="touch-target text-sm underline">
+      <Link
+        to="/programas"
+        className="touch-target inline-flex items-center self-start text-sm font-semibold underline opacity-80"
+      >
         ← Programas
       </Link>
       <h1 className="screen-title">{program.namePt}</h1>
       {isChallenge && (
-        <p className="text-sm font-medium" data-testid="challenge-progress">
+        <p className="caption tnum font-medium" data-testid="challenge-progress">
           {doneCount} de 28 dias
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => void activate()}
-        disabled={active}
-        className="btn-primary disabled:opacity-50"
-      >
-        {active ? 'Programa ativo' : 'Ativar programa'}
-      </button>
+      {active ? (
+        <span
+          className="inline-flex self-start items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+          style={{
+            background: 'rgba(29, 185, 84, 0.16)',
+            color: 'var(--green)',
+          }}
+        >
+          ✓ Programa ativo
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void activate()}
+          className="btn-primary"
+          style={{ color: 'var(--on-green)' }}
+        >
+          Ativar programa
+        </button>
+      )}
       <ul className="flex flex-col gap-2">
         {program.sessions.map((s, i) => {
           const locked = isChallenge && i + 1 > unlocked
@@ -218,7 +252,7 @@ export function DetalhePrograma({ repo }: { repo: Repository }) {
           return (
             <li key={s.id} className="card p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-medium">
+                <p className="font-semibold">
                   {s.title} {done ? '✓' : ''} {locked ? '🔒' : ''}
                 </p>
                 {!locked && (
@@ -234,7 +268,7 @@ export function DetalhePrograma({ repo }: { repo: Repository }) {
                   </Link>
                 )}
               </div>
-              <ul className="text-sm opacity-80">
+              <ul className="mt-1 text-sm opacity-80">
                 {s.items.map((item) => (
                   <li key={item.exerciseId}>
                     {exerciseById[item.exerciseId]?.namePt ?? item.exerciseId} ·{' '}
